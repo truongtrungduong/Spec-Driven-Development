@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-13 Project approvals – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-13 | US-008 | API-019, API-020, API-023 -->
+<main data-screen="SCR-13" data-stories="US-008"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+// A second waiting project so the list shows sorting (oldest first).
+var WAITING = [PD.projects[2], { id: 'p5', code: 'NW-2026-005', name: 'Contoso Data Migration', client: 'Contoso Retail', pm: 'Peter PM', type: 'Time & Materials',
+  status: 'PENDING_APPROVAL', start: '2027-02-01', end: '2027-04-30', budgetHours: 600, budgetAmount: 15000, submittedAt: '2026-12-09T08:45:00' }];
+PT.mount({
+  screen: 'SCR-13', title: 'Project approvals', roles: ['DIRECTOR', 'PM'], defaultRole: 'DIRECTOR',
+  states: ['Default', 'Selected', 'Loading', 'Empty', 'Error', 'Reject dialog', 'Validation error', 'Approved', 'Rejected'],
+  spec: { stories: 'US-008', rules: 'BRL-014, BRL-016', messages: 'MSG-023, MSG-024, MSG-025, MSG-029, MSG-053', apis: 'API-019 (status=PENDING_APPROVAL), API-020, API-023',
+    notes: 'Reason uses a single-line TextInput: no text area in the design system (OQ-15, ASM-38). "Submitted on" shown as dd/mm/yyyy HH:mm (ASM-36). Role Project Manager shows the permission-denied view.' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'DIRECTOR') return PT.denied(ctx, null, 'Project approvals');
+    var rows = s === 'Empty' ? [] : (s === 'Approved' || s === 'Rejected') ? WAITING.slice(1) : WAITING;
+    var sel = (s === 'Default' || s === 'Loading' || s === 'Empty' || s === 'Error' || s === 'Approved' || s === 'Rejected') ? null : WAITING[0];
+    var close = function () { ctx.setState('Selected'); };
+    var cols = [
+      { key: 'code', header: 'Code', sortable: true, render: function (r) { return h('a', { className: 'pt-link ax-num pt-nowrap', href: '#', onClick: function (e) { e.preventDefault(); ctx.setState('Selected'); } }, r.code); } },
+      { key: 'name', header: 'Project name', sortable: true },
+      { key: 'client', header: 'Client', sortable: true },
+      { key: 'pm', header: 'PM', sortable: true },
+      { key: 'budgetAmount', header: 'Budget amount', sortable: true, align: 'right', numeric: true, render: function (r) { return PT.usd(r.budgetAmount); } },
+      { key: 'submittedAt', header: 'Submitted on', sortable: true, numeric: true, render: function (r) { return PT.dateTime(r.submittedAt); } }];
+    var table = h(A.DataTable, { caption: 'Projects waiting for approval', columns: cols, rowKey: 'id', rows: rows, loading: s === 'Loading',
+      error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {}, defaultSort: { key: 'submittedAt', dir: 'asc' },
+      empty: h(A.EmptyState, { icon: 'inbox', size: 'sm', title: 'No projects are waiting for your approval.' }) });
+    var panel = sel ? h(A.Card, { title: sel.code + ' · ' + sel.name, subtitle: PT.badge('project', sel.status),
+      footer: h('div', { className: 'pt-row-center' }, h(A.Button, { variant: 'destructive', icon: 'x', onClick: function () { ctx.setState('Reject dialog'); } }, 'Reject'),
+        h(A.Button, { icon: 'check', onClick: function () { ctx.setState('Approved'); } }, 'Approve')) },
+      h('dl', { className: 'ax-dl' },
+        h('dt', null, 'Client'), h('dd', null, sel.client),
+        h('dt', null, 'Type'), h('dd', null, sel.type),
+        h('dt', null, 'Project Manager'), h('dd', null, sel.pm),
+        h('dt', null, 'Start – End'), h('dd', { className: 'ax-num' }, PT.date(sel.start) + ' – ' + PT.date(sel.end)),
+        h('dt', null, 'Budget hours'), h('dd', { className: 'ax-num' }, sel.budgetHours.toLocaleString('en-US') + ' h'),
+        h('dt', null, 'Budget amount'), h('dd', { className: 'ax-num' }, PT.usd(sel.budgetAmount)),
+        h('dt', null, 'Members'), h('dd', null, PD.members.map(function (m) { return m.fullName; }).join(', ')),
+        h('dt', null, 'Detail'), h('dd', null, h('a', { className: 'pt-link', href: 'SCR-08-project-detail.html?role=DIRECTOR&project=' + sel.id }, 'Open project')))) : null;
+    var modal = (s === 'Reject dialog' || s === 'Validation error') ? h(A.Modal, { title: 'Reject project ' + WAITING[0].code, size: 'sm', tone: 'danger', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { variant: 'destructive', onClick: function () { ctx.setState(s === 'Reject dialog' ? 'Rejected' : 'Validation error'); } }, 'Reject')) },
+      h(A.TextInput, { label: 'Reason', required: true, maxLength: 500, defaultValue: s === 'Validation error' ? '' : 'The budget amount is too high for this scope.',
+        hint: '1–500 characters', error: s === 'Validation error' ? 'Enter a reason.' : undefined })) : null;
+    var body = h('div', { className: 'ax-page' },
+      s === 'Approved' ? h(A.Toast, { tone: 'success', title: 'Project ' + WAITING[0].code + ' approved. It is now Active.' }) : null,
+      s === 'Rejected' ? h(A.Toast, { tone: 'success', title: 'Project ' + WAITING[0].code + ' rejected and returned to Draft.' }) : null,
+      h('div', { className: sel ? 'pt-with-panel' : '' }, table, panel), modal);
+    return PT.shell(ctx, 'project-approvals', PT.topbar(ctx, 'Project approvals'), body);
+  }
+});
+</script>
+</body>
+</html>

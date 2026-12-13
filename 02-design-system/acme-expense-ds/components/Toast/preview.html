@@ -1,0 +1,26 @@
+<!-- @dsCard group="Status and feedback" height=360 subtitle="success · error · warning · info" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Toast — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'},
+    h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(360px,1fr))',gap:16}},
+      Cell('Success + undo', h(A.Toast,{tone:'success',title:'Claim approved',message:'CL-2026-0142 · 2.450.000 ₫',actionLabel:'Undo'})),
+      Cell('Error + retry', h(A.Toast,{tone:'error',title:'Couldn’t submit claim',message:'You’re offline. We saved a draft.',actionLabel:'Retry'})),
+      Cell('Warning', h(A.Toast,{tone:'warning',title:'Over policy limit',message:'Meals are capped at 1.000.000 ₫ per person.'})),
+      Cell('Info', h(A.Toast,{tone:'info',title:'Export started',message:'We’ll notify you when the file is ready.'}))),
+    Cell('Mobile — above the tab bar, 44pt dismiss', h('div',{className:'ax-phone',style:{padding:12}}, h(A.Toast,{platform:'mobile',tone:'success',title:'Claim submitted',message:'Sent to Ngô Thanh for approval.'}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

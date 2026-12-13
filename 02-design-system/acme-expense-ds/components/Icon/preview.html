@@ -1,0 +1,22 @@
+<!-- @dsCard group="Foundations" height=420 subtitle="outline · 24 grid · 1.75 stroke" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Icon — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){ var names=Object.keys(A.ICONS);
+  return h('div',{className:'ax-demo'},
+    Sect('Sizes — icon-xs 14 · icon-sm 16 · icon-md 20 · icon-lg 24 · icon-xl 40', Row.apply(null,[14,16,20,24,40].map(function(s){return h(A.Icon,{key:s,name:'receipt',size:s,style:{color:'var(--primary-dark)'}});}))),
+    Sect('Set ('+names.length+')', h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(104px,1fr))',gap:8}}, names.map(function(n){ return h('div',{key:n,style:{display:'flex',flexDirection:'column',alignItems:'center',gap:6,padding:'12px 4px',background:'var(--surface)',border:'1px solid var(--border-subtle)',borderRadius:8,fontSize:11,color:'var(--text-secondary)'}}, h(A.Icon,{name:n,size:24,style:{color:'var(--text-heading)'}}), n); }))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

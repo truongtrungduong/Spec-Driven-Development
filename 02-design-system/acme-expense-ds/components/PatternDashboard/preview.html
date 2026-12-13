@@ -1,0 +1,39 @@
+<!-- @dsCard group="Patterns" height=900 page subtitle="Dashboard summary cards · web + mobile" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PatternDashboard — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+var NAV=[{key:'home',label:'Dashboard',icon:'home'},{key:'claims',label:'My claims',icon:'receipt'},{key:'approvals',label:'Approvals',icon:'inbox',count:12},{key:'reports',label:'Reports',icon:'chart'},{section:'Finance'},{key:'export',label:'Export & payment',icon:'export'},{key:'policy',label:'Policies',icon:'file'}];
+function Shell(active,top,body,h0){ return h('div',{className:'ax-shell',style:{height:h0||760,border:'1px solid var(--border-subtle)',borderRadius:12,overflow:'hidden'}}, h(A.SideNav,{items:NAV,active:active}), h('div',{style:{flex:1,minWidth:0,display:'flex',flexDirection:'column',overflow:'auto'}}, top, body)); }
+var ME={initials:'NT',name:'Ngô Thanh',role:'Line manager'};
+var TABS=[{key:'home',label:'Home',icon:'home'},{key:'claims',label:'Claims',icon:'receipt'},{key:'new',label:'New',icon:'plus',cta:true},{key:'approvals',label:'Approvals',icon:'inbox'},{key:'me',label:'Profile',icon:'user'}];
+
+function App(){
+  return h('div',{className:'ax-demo'},
+    Cell('Web — manager dashboard', Shell('home', h(A.TopBar,{title:'Dashboard',notifications:3,user:ME,actions:h(A.Button,{variant:'accent',icon:'plus'},'New claim')}),
+      h('div',{className:'ax-page'},
+        h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:16}},
+          h(A.SummaryCard,{label:'Waiting for you',icon:'inbox',value:'12',meta:'3 older than 5 days',interactive:true}),
+          h(A.SummaryCard,{label:'Pending director',icon:'hourglass',iconTone:'status-pending-director',value:'4',meta:A.formatVND(41200000)}),
+          h(A.SummaryCard,{label:'Approved in October',icon:'check-circle',iconTone:'status-approved',value:A.formatVND(86400000),delta:'12%',trend:'up',meta:'vs September'}),
+          h(A.SummaryCard,{label:'Paid in October',icon:'banknote',iconTone:'status-paid-text',value:A.formatVND(64150000),loading:true})),
+        h(A.Card,{title:'Team spend by status',subtitle:'October 2026'}, h('div',{style:{display:'flex',flexDirection:'column',gap:10}},
+          [['submitted',8,9850000],['pending-manager',12,24300000],['pending-director',4,41200000],['approved',31,86400000],['rejected',3,6100000],['paid',27,64150000]].map(function(r){ var w=Math.round(r[2]/86400000*100);
+            return h('div',{key:r[0],style:{display:'grid',gridTemplateColumns:'170px 1fr 140px',gap:12,alignItems:'center'}}, h('span',null,h(A.StatusBadge,{status:r[0],size:'sm'})), h('div',{style:{height:12,background:'var(--neutral-100)',borderRadius:999}},h('div',{style:{width:w+'%',height:'100%',borderRadius:999,background:'var(--status-'+r[0]+')'}})), h('span',{className:'ax-num',style:{textAlign:'right',fontWeight:600,color:'var(--text-heading)'}},A.formatVND(r[2]))); })))),820)),
+    Cell('Mobile — employee home', h('div',{className:'ax-phone',style:{height:700,display:'flex',flexDirection:'column'}}, h(A.AppBar,{title:'Chào Hà',large:true,actions:[{icon:'bell',label:'Notifications',dot:true}]}),
+      h('div',{className:'ax-phone-body',style:{flex:1}},
+        h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}, h(A.SummaryCard,{compact:true,label:'In progress',icon:'clock',iconTone:'status-pending-manager',value:'3'}), h(A.SummaryCard,{compact:true,label:'To be paid',icon:'banknote',iconTone:'status-approved',value:A.formatVND(2835000)})),
+        h('ul',{className:'ax-list'}, [['CL-2026-0142','Client dinner',2450000,'pending-manager'],['CL-2026-0131','Grab to airport',385000,'approved'],['CL-2026-0118','Mobile data',450000,'paid']].map(function(c){ return h('li',{key:c[0]}, h('div',{style:{flex:1,minWidth:0}}, h('div',{style:{fontWeight:600,color:'var(--text-heading)'}},c[1]), h('div',{className:'ax-cell-sub ax-num'},c[0])), h('div',{style:{textAlign:'right',display:'flex',flexDirection:'column',alignItems:'flex-end',gap:4}}, h('b',{className:'ax-num',style:{color:'var(--text-heading)'}},A.formatVND(c[2])), h(A.StatusBadge,{status:c[3],size:'sm'}))); }))),
+      h(A.BottomTabBar,{items:TABS,active:'home'}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

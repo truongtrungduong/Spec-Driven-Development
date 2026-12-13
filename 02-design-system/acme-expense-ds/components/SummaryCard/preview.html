@@ -1,0 +1,26 @@
+<!-- @dsCard group="Layout and data" height=300 subtitle="dashboard KPI · default, interactive, loading, error" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SummaryCard — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'}, h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:16}},
+    Cell('Default', h(A.SummaryCard,{label:'Approved this month',icon:'check-circle',iconTone:'status-approved',value:A.formatVND(86400000),delta:'12%',trend:'up',meta:'vs September'})),
+    Cell('Interactive · hover', h(A.SummaryCard,{label:'Waiting for you',icon:'inbox',value:'12',meta:'3 older than 5 days',interactive:true,state:'hover'})),
+    Cell('Interactive · focus', h(A.SummaryCard,{label:'Waiting for you',icon:'inbox',value:'12',interactive:true,state:'focus'})),
+    Cell('Interactive · pressed', h(A.SummaryCard,{label:'Waiting for you',icon:'inbox',value:'12',interactive:true,state:'pressed'})),
+    Cell('Loading', h(A.SummaryCard,{label:'Paid in October',icon:'banknote',loading:true})),
+    Cell('Error', h(A.SummaryCard,{label:'Rejected',icon:'x-circle',error:'Couldn’t load. Refresh to retry.'}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

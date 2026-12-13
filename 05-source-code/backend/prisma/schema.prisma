@@ -1,0 +1,449 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model audit_log {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  occurred_at DateTime     @default(now()) @db.Timestamptz(6)
+  user_id     String?      @db.Uuid
+  action      audit_action
+  entity_type String?      @db.VarChar(30)
+  entity_id   String?      @db.VarChar(50)
+  details     String?      @db.VarChar(1000)
+  user        user?        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([action, occurred_at(sort: Desc)], map: "ix_audit_action")
+  @@index([occurred_at(sort: Desc)], map: "ix_audit_occurred")
+  @@index([user_id, occurred_at(sort: Desc)], map: "ix_audit_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model client {
+  id                           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                         String        @db.VarChar(100)
+  contact_person               String        @db.VarChar(100)
+  contact_email                String        @db.VarChar(254)
+  phone                        String?       @db.VarChar(30)
+  status                       record_status @default(ACTIVE)
+  created_at                   DateTime      @default(now()) @db.Timestamptz(6)
+  created_by                   String?       @db.Uuid
+  updated_at                   DateTime      @default(now()) @db.Timestamptz(6)
+  updated_by                   String?       @db.Uuid
+  user_client_created_byTouser user?         @relation("client_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_client_updated_byTouser user?         @relation("client_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project                      project[]
+
+  @@index([status, name], map: "ix_client_status_name")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model email_outbox {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  to_address String       @db.VarChar(254)
+  subject    String       @db.VarChar(200)
+  body       String
+  message_id String?      @db.VarChar(10)
+  status     email_status @default(PENDING)
+  attempts   Int          @default(0) @db.SmallInt
+  last_error String?      @db.VarChar(1000)
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+  sent_at    DateTime?    @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model job_role {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String                  @unique @db.VarChar(50)
+  hourly_cost_rate      Decimal?                @db.Decimal(10, 2)
+  rate_changed_at       DateTime?               @db.Timestamptz(6)
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  job_role_rate_history job_role_rate_history[]
+  user                  user[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model job_role_rate_history {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  job_role_id      String   @db.Uuid
+  hourly_cost_rate Decimal  @db.Decimal(10, 2)
+  valid_from       DateTime @default(now()) @db.Timestamptz(6)
+  changed_by       String   @db.Uuid
+  user             user     @relation(fields: [changed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  job_role         job_role @relation(fields: [job_role_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([job_role_id, valid_from], map: "uq_rate_history")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model milestone {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id  String           @db.Uuid
+  name        String           @db.VarChar(100)
+  due_date    DateTime         @db.Date
+  status      milestone_status @default(OPEN)
+  achieved_at DateTime?        @db.Date
+  created_at  DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime         @default(now()) @db.Timestamptz(6)
+  project     project          @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task        task[]
+
+  @@unique([id, project_id], map: "uq_milestone_project")
+  @@index([project_id, due_date], map: "ix_milestone_project")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model project {
+  id                            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                          String                   @unique @db.VarChar(11)
+  name                          String                   @db.VarChar(100)
+  client_id                     String                   @db.Uuid
+  project_type                  project_type
+  pm_id                         String                   @db.Uuid
+  start_date                    DateTime                 @db.Date
+  end_date                      DateTime                 @db.Date
+  budget_hours                  Decimal                  @db.Decimal(10, 2)
+  budget_amount                 Decimal                  @db.Decimal(12, 2)
+  status                        project_status           @default(DRAFT)
+  budget_warning_sent_at        DateTime?                @db.Timestamptz(6)
+  created_at                    DateTime                 @default(now()) @db.Timestamptz(6)
+  created_by                    String?                  @db.Uuid
+  updated_at                    DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_by                    String?                  @db.Uuid
+  milestone                     milestone[]
+  client                        client                   @relation(fields: [client_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_project_created_byTouser user?                    @relation("project_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_project_pm_idTouser      user                     @relation("project_pm_idTouser", fields: [pm_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_project_updated_byTouser user?                    @relation("project_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project_member                project_member[]
+  project_status_history        project_status_history[]
+  resource_allocation           resource_allocation[]
+  status_report                 status_report[]
+  task                          task[]
+  timesheet_block               timesheet_block[]
+
+  @@index([client_id], map: "ix_project_client")
+  @@index([pm_id], map: "ix_project_pm")
+  @@index([status], map: "ix_project_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model project_member {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id String    @db.Uuid
+  user_id    String    @db.Uuid
+  added_at   DateTime  @default(now()) @db.Timestamptz(6)
+  removed_at DateTime? @db.Timestamptz(6)
+  project    project   @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user       user      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model project_status_history {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id  String          @db.Uuid
+  from_status project_status?
+  to_status   project_status
+  changed_by  String          @db.Uuid
+  changed_at  DateTime        @default(now()) @db.Timestamptz(6)
+  reason      String?         @db.VarChar(500)
+  user        user            @relation(fields: [changed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project     project         @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([project_id, changed_at], map: "ix_status_history_project")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model resource_allocation {
+  id                                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                                   String   @db.Uuid
+  project_id                                String   @db.Uuid
+  week_start                                DateTime @db.Date
+  percent                                   Int      @db.SmallInt
+  created_at                                DateTime @default(now()) @db.Timestamptz(6)
+  created_by                                String?  @db.Uuid
+  updated_at                                DateTime @default(now()) @db.Timestamptz(6)
+  updated_by                                String?  @db.Uuid
+  user_resource_allocation_created_byTouser user?    @relation("resource_allocation_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project                                   project  @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_resource_allocation_updated_byTouser user?    @relation("resource_allocation_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_resource_allocation_user_idTouser    user     @relation("resource_allocation_user_idTouser", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, project_id, week_start], map: "uq_allocation")
+  @@index([week_start, user_id], map: "ix_allocation_week")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model status_report {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id     String   @db.Uuid
+  week_start     DateTime @db.Date
+  risks_issues   String?  @db.VarChar(2000)
+  next_week_plan String?  @db.VarChar(2000)
+  updated_by     String   @db.Uuid
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+  project        project  @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user           user     @relation(fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([project_id, week_start], map: "uq_status_report")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model task {
+  id                          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id                  String         @db.Uuid
+  milestone_id                String?        @db.Uuid
+  title                       String         @db.VarChar(150)
+  description                 String?        @db.VarChar(4000)
+  assignee_id                 String?        @db.Uuid
+  priority                    task_priority  @default(MEDIUM)
+  status                      task_status    @default(TO_DO)
+  estimate_hours              Decimal?       @db.Decimal(6, 2)
+  due_date                    DateTime?      @db.Date
+  created_at                  DateTime       @default(now()) @db.Timestamptz(6)
+  created_by                  String?        @db.Uuid
+  updated_at                  DateTime       @default(now()) @db.Timestamptz(6)
+  updated_by                  String?        @db.Uuid
+  milestone                   milestone?     @relation(fields: [milestone_id, project_id], references: [id, project_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_task_milestone_same_project")
+  user_task_assignee_idTouser user?          @relation("task_assignee_idTouser", fields: [assignee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_task_created_byTouser  user?          @relation("task_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project                     project        @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_task_updated_byTouser  user?          @relation("task_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task_comment                task_comment[]
+  time_entry                  time_entry[]
+
+  @@index([assignee_id, status], map: "ix_task_assignee")
+  @@index([project_id, status], map: "ix_task_project_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model task_comment {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id    String    @db.Uuid
+  author_id  String    @db.Uuid
+  body       String    @db.VarChar(2000)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @db.Timestamptz(6)
+  user       user      @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task       task      @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([task_id, created_at], map: "ix_comment_task")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model time_entry {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  timesheet_block_id String          @db.Uuid
+  task_id            String          @db.Uuid
+  work_date          DateTime        @db.Date
+  hours              Decimal         @db.Decimal(4, 2)
+  created_at         DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime        @default(now()) @db.Timestamptz(6)
+  task               task            @relation(fields: [task_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  timesheet_block    timesheet_block @relation(fields: [timesheet_block_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([timesheet_block_id, task_id, work_date], map: "uq_entry_task_day")
+  @@index([task_id], map: "ix_entry_task")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model timesheet_approval_history {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  timesheet_block_id String            @db.Uuid
+  decision           approval_decision
+  decided_by         String            @db.Uuid
+  decided_at         DateTime          @default(now()) @db.Timestamptz(6)
+  comment            String?           @db.VarChar(500)
+  user               user              @relation(fields: [decided_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  timesheet_block    timesheet_block   @relation(fields: [timesheet_block_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([timesheet_block_id, decided_at], map: "ix_approval_history_block")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model timesheet_block {
+  id                         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  timesheet_week_id          String                       @db.Uuid
+  project_id                 String                       @db.Uuid
+  status                     block_status                 @default(DRAFT)
+  submitted_at               DateTime?                    @db.Timestamptz(6)
+  approver_id                String?                      @db.Uuid
+  decided_at                 DateTime?                    @db.Timestamptz(6)
+  decision_comment           String?                      @db.VarChar(500)
+  created_at                 DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime                     @default(now()) @db.Timestamptz(6)
+  time_entry                 time_entry[]
+  timesheet_approval_history timesheet_approval_history[]
+  user                       user?                        @relation(fields: [approver_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project                    project                      @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  timesheet_week             timesheet_week               @relation(fields: [timesheet_week_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([timesheet_week_id, project_id], map: "uq_block_week_project")
+  @@index([project_id, status], map: "ix_block_project_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model timesheet_week {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String            @db.Uuid
+  week_start      DateTime          @db.Date
+  status          week_status       @default(DRAFT)
+  submitted_at    DateTime?         @db.Timestamptz(6)
+  is_late         Boolean?
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime          @default(now()) @db.Timestamptz(6)
+  timesheet_block timesheet_block[]
+  user            user              @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([user_id, week_start], map: "uq_week_user")
+  @@index([week_start, status], map: "ix_week_start_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user {
+  id                                                       String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name                                                String                       @db.VarChar(100)
+  email                                                    String                       @unique @db.Citext
+  password_hash                                            String                       @db.VarChar(255)
+  job_role_id                                              String                       @db.Uuid
+  system_role                                              system_role                  @default(TEAM_MEMBER)
+  status                                                   record_status                @default(ACTIVE)
+  failed_attempts                                          Int                          @default(0) @db.SmallInt
+  locked_until                                             DateTime?                    @db.Timestamptz(6)
+  must_change_password                                     Boolean                      @default(true)
+  last_activity_at                                         DateTime?                    @db.Timestamptz(6)
+  token_version                                            Int                          @default(0)
+  created_at                                               DateTime                     @default(now()) @db.Timestamptz(6)
+  created_by                                               String?                      @db.Uuid
+  updated_at                                               DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_by                                               String?                      @db.Uuid
+  audit_log                                                audit_log[]
+  client_client_created_byTouser                           client[]                     @relation("client_created_byTouser")
+  client_client_updated_byTouser                           client[]                     @relation("client_updated_byTouser")
+  job_role_rate_history                                    job_role_rate_history[]
+  project_project_created_byTouser                         project[]                    @relation("project_created_byTouser")
+  project_project_pm_idTouser                              project[]                    @relation("project_pm_idTouser")
+  project_project_updated_byTouser                         project[]                    @relation("project_updated_byTouser")
+  project_member                                           project_member[]
+  project_status_history                                   project_status_history[]
+  resource_allocation_resource_allocation_created_byTouser resource_allocation[]        @relation("resource_allocation_created_byTouser")
+  resource_allocation_resource_allocation_updated_byTouser resource_allocation[]        @relation("resource_allocation_updated_byTouser")
+  resource_allocation_resource_allocation_user_idTouser    resource_allocation[]        @relation("resource_allocation_user_idTouser")
+  status_report                                            status_report[]
+  task_task_assignee_idTouser                              task[]                       @relation("task_assignee_idTouser")
+  task_task_created_byTouser                               task[]                       @relation("task_created_byTouser")
+  task_task_updated_byTouser                               task[]                       @relation("task_updated_byTouser")
+  task_comment                                             task_comment[]
+  timesheet_approval_history                               timesheet_approval_history[]
+  timesheet_block                                          timesheet_block[]
+  timesheet_week                                           timesheet_week[]
+  user_user_created_byTouser                               user?                        @relation("user_created_byTouser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_user_user_created_byTouser                         user[]                       @relation("user_created_byTouser")
+  job_role                                                 job_role                     @relation(fields: [job_role_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_user_updated_byTouser                               user?                        @relation("user_updated_byTouser", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_user_user_updated_byTouser                         user[]                       @relation("user_updated_byTouser")
+
+  @@index([status, system_role], map: "ix_user_status_role")
+}
+
+enum approval_decision {
+  APPROVED
+  REJECTED
+}
+
+enum audit_action {
+  SIGN_IN
+  SIGN_IN_FAILED
+  PROJECT_STATUS_CHANGED
+  TIMESHEET_APPROVED
+  TIMESHEET_REJECTED
+}
+
+enum block_status {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum email_status {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum milestone_status {
+  OPEN
+  ACHIEVED
+}
+
+enum project_status {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum project_type {
+  FIXED_PRICE
+  TIME_AND_MATERIALS
+}
+
+enum record_status {
+  ACTIVE
+  INACTIVE
+}
+
+enum system_role {
+  ADMIN
+  DIRECTOR
+  PMO_MANAGER
+  PROJECT_MANAGER
+  TEAM_MEMBER
+}
+
+enum task_priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum task_status {
+  TO_DO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
+
+enum week_status {
+  DRAFT
+  SUBMITTED
+  FULLY_APPROVED
+}

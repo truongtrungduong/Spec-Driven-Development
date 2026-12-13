@@ -1,0 +1,23 @@
+<!-- @dsCard group="Status and feedback" height=420 subtitle="first use · no results · error" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>EmptyState — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'}, h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}},
+    Cell('First use (mobile)', h(A.Card,{compact:true}, h(A.EmptyState,{icon:'receipt',title:'No claims yet',message:'Photograph a receipt and submit your first claim in under a minute.',action:h(A.Button,{variant:'accent',icon:'camera'},'New claim')}))),
+    Cell('No results (filters)', h(A.Card,{compact:true}, h(A.EmptyState,{icon:'search',title:'No claims match',message:'Try another status or date range.',action:h(A.Button,{variant:'secondary'},'Clear filters')}))),
+    Cell('Error', h(A.Card,{compact:true}, h(A.EmptyState,{tone:'error',icon:'alert',title:'Couldn’t load claims',message:'Check your connection and try again.',action:h(A.Button,{variant:'secondary',icon:'refresh'},'Try again')})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

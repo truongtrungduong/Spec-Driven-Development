@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-09 Project members – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-09 | US-011 | API-025, API-026, API-027, API-028 -->
+<main data-screen="SCR-09" data-stories="US-011"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+function email(name) { return (PD.users.filter(function (u) { return u.fullName === name; })[0] || {}).email || ''; }
+PT.mount({
+  screen: 'SCR-09', title: 'Project members', roles: ['PM', 'TM', 'DIRECTOR', 'PMO'], defaultRole: 'PM',
+  states: ['Default', 'Loading', 'Empty', 'Error', 'Add member', 'Added', 'Remove confirm', 'Removed', 'Remove PM refused', 'Read-only'],
+  spec: { stories: 'US-011', rules: 'BRL-017, BRL-020, BRL-021, BRL-022', messages: 'MSG-029, MSG-030, MSG-031, MSG-032, MSG-053', apis: 'API-025, API-026, API-027, API-028',
+    notes: 'Person picker is a searchable list of checkboxes: the design system has no multi-select (ASM-40). Read-only when the user is not the PM or the project is Pending Approval, Completed or Cancelled (BRL-017).' },
+  render: function (ctx) {
+    var s = ctx.state, p = PT.projectById(s === 'Read-only' ? 'p3' : (PT.param('project') || 'p1'));
+    var canEdit = ctx.role === 'PM' && ['DRAFT', 'ACTIVE', 'ON_HOLD'].indexOf(p.status) >= 0 && s !== 'Read-only';
+    var rows = s === 'Empty' ? PD.members.slice(0, 1) : s === 'Removed' ? PD.members.filter(function (m) { return m.userId !== 'u7'; })
+      : s === 'Added' ? PD.members.concat([{ userId: 'u8x', fullName: 'Minh Le', jobRole: 'Developer', addedAt: '2026-12-10', isPm: false, email: 'minh.le@northwind.example' }]) : PD.members;
+    var close = function () { ctx.setState('Default'); };
+    var cols = [
+      { key: 'fullName', header: 'Name', sortable: true, render: function (r) { return h('span', { className: 'pt-row-center' }, r.fullName, r.isPm ? h('span', { className: 'pt-muted pt-small' }, '(PM)') : null); } },
+      { key: 'jobRole', header: 'Job role', sortable: true },
+      { key: 'email', header: 'Email', render: function (r) { return r.email || email(r.fullName); } },
+      { key: 'addedAt', header: 'Member since', sortable: true, numeric: true, render: function (r) { return PT.date(r.addedAt); } }];
+    var table = h(A.DataTable, { caption: 'Members (' + rows.length + ')', columns: cols, rowKey: 'userId', rows: rows, loading: s === 'Loading',
+      error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {}, defaultSort: { key: 'fullName', dir: 'asc' },
+      rowActions: canEdit ? function (r) { return [{ label: 'Remove', icon: 'trash', tone: 'danger', onClick: function () { ctx.setState(r.isPm ? 'Remove PM refused' : 'Remove confirm'); } }]; } : undefined });
+    var modal = null;
+    if (s === 'Add member') modal = h(A.Modal, { title: 'Add member', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState('Added'); } }, 'Add')) },
+      h('div', { className: 'pt-stack' }, h(A.TextInput, { label: 'Person', required: true, icon: 'search', placeholder: 'Search by name', hint: 'Active Project Managers and Team Members who are not members yet' }),
+        h('fieldset', { className: 'ax-fieldset' }, h('legend', { className: 'ax-field-label' }, 'Results'),
+          h('div', { className: 'pt-stack' }, [['Minh Le', 'Developer', true], ['Hoa Pham', 'Business Analyst', false]].map(function (x) {
+            return h(A.Checkbox, { key: x[0], label: x[0], description: x[1], defaultChecked: x[2] }); })))));
+    if (s === 'Remove confirm') modal = h(A.Modal, { title: 'Remove member', size: 'sm', tone: 'danger', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { variant: 'destructive', onClick: function () { ctx.setState('Removed'); } }, 'Remove')) },
+      'Remove Quinn QA from the project? Hours already logged are kept.');
+    var body = h('div', { className: 'ax-page' },
+      PT.projectTabs(ctx, 'members'),
+      s === 'Added' ? h(A.Toast, { tone: 'success', title: 'Minh Le added to the project.' }) : null,
+      s === 'Remove PM refused' ? h(A.Toast, { tone: 'error', title: 'The project manager cannot be removed from the project.' }) : null,
+      s === 'Empty' && canEdit ? PT.alert('info', 'info', 'Only you are a member. Add people to start working together.') : null,
+      h('div', { className: 'pt-row' }, h('span', { className: 'pt-h3 pt-grow' }, 'Members (' + rows.length + ')'),
+        canEdit ? h(A.Button, { icon: 'plus', onClick: function () { ctx.setState('Add member'); } }, 'Add member') : null),
+      table, modal);
+    return PT.shell(ctx, 'projects', PT.projectHeader(ctx, p), body);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-07 Project form – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-07 | US-006 | API-014, API-020, API-021, API-022 -->
+<main data-screen="SCR-07" data-stories="US-006"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h;
+PT.mount({
+  screen: 'SCR-07', title: 'Project form', roles: ['PM', 'TM'], defaultRole: 'PM',
+  states: ['Empty', 'Edit', 'Loading', 'Validation error', 'Error', 'Success', 'Read-only'],
+  spec: { stories: 'US-006', rules: 'BRL-010, BRL-011, BRL-012, BRL-013, BRL-014, BRL-017, BRL-019, BRL-021', messages: 'MSG-013, MSG-018, MSG-019, MSG-020, MSG-028, MSG-029, MSG-053, MSG-071', apis: 'API-014, API-020, API-021, API-022',
+    notes: 'Budget amount uses a text input with a "USD" suffix: the design system AmountInput is VND-only (ASM-37). Dates show dd/mm/yyyy (ASM-36).' },
+  render: function (ctx) {
+    var s = ctx.state, edit = s === 'Edit' || s === 'Read-only', p = PD.projects[0];
+    if (ctx.role !== 'PM') return PT.shell(ctx, 'projects', PT.topbar(ctx, 'New project'),
+      h('div', { className: 'ax-page' }, h(A.EmptyState, { icon: 'alert', title: 'You do not have permission to do this.' })));
+    if (s === 'Read-only') return PT.shell(ctx, 'projects', PT.topbar(ctx, 'Edit project NW-2026-003'),
+      h('div', { className: 'ax-page' }, h(A.EmptyState, { icon: 'alert', title: 'This item is Pending Approval and cannot be changed.' })));
+    var v = s === 'Validation error';
+    var title = edit ? 'Edit project ' + p.code : 'New project';
+    var body = h('div', { className: 'ax-page' },
+      s === 'Error' ? h('div', { className: 'ax-inline-alert ax-inline-alert-danger', role: 'alert' }, h(A.Icon, { name: 'alert', size: 16 }), h('span', null, 'Something went wrong. Try again.')) : null,
+      s === 'Success' ? h(A.Toast, { tone: 'success', title: 'Project saved as Draft with code NW-2026-005.' }) : null,
+      h(A.Card, { title: 'General' },
+        h('div', { className: 'ax-grid-2' },
+          h(A.TextInput, { label: 'Project code', readOnly: true, disabled: true, defaultValue: edit ? p.code : 'Assigned on save' }),
+          h(A.TextInput, { label: 'Project name', required: true, maxLength: 100, defaultValue: v ? '' : (edit ? p.name : 'Contoso Mobile App'), error: v ? 'This field is required.' : undefined }),
+          h(A.Select, { label: 'Client', required: true, placeholder: 'Choose a client', options: PD.clients.filter(function (c) { return c.status === 'ACTIVE'; }).map(function (c) { return c.name; }).concat(v ? ['Old Client Ltd'] : []),
+            defaultValue: v ? 'Old Client Ltd' : 'Contoso Retail', error: v ? 'This client is inactive and cannot be chosen.' : undefined }),
+          h('fieldset', { className: 'ax-fieldset' }, h('legend', { className: 'ax-field-label' }, 'Project type ', h('span', { className: 'ax-field-req', 'aria-hidden': 'true' }, '*')),
+            h('div', { className: 'pt-row-center' }, h(A.Radio, { name: 'ptype', label: 'Fixed-price', defaultChecked: true }), h(A.Radio, { name: 'ptype', label: 'Time & Materials' }))),
+          h(A.TextInput, { label: 'Project Manager', readOnly: true, disabled: true, defaultValue: 'Peter PM' }))),
+      h(A.Card, { title: 'Schedule and budget', footer: h('div', { className: 'pt-row-center' }, h('span', { className: 'pt-grow' }),
+          h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, { loading: s === 'Loading', loadingText: 'Saving' }, 'Save')) },
+        h('div', { className: 'ax-grid-2' },
+          h(A.DatePicker, { label: 'Start date', required: true, defaultValue: edit ? '02/11/2026' : '04/01/2027' }),
+          h(A.DatePicker, { label: 'End date', required: true, defaultValue: v ? '01/12/2026' : (edit ? '31/03/2027' : '30/06/2027'), error: v ? 'End date cannot be before start date.' : undefined }),
+          h(A.TextInput, { label: 'Budget hours', required: true, inputMode: 'decimal', suffix: 'h', defaultValue: edit ? '2400' : '1500' }),
+          h(A.TextInput, { label: 'Budget amount (USD)', required: true, inputMode: 'decimal', suffix: 'USD', defaultValue: edit ? '66,000' : '' , error: v ? 'This field is required.' : undefined }))));
+    return PT.shell(ctx, 'projects', PT.topbar(ctx, title, { breadcrumbs: [{ label: 'Projects', href: 'SCR-06-projects.html?role=PM' }, { label: edit ? p.code : 'New project' }],
+      actions: edit ? PT.badge('project', p.status, 'md') : null }), body);
+  }
+});
+</script>
+</body>
+</html>

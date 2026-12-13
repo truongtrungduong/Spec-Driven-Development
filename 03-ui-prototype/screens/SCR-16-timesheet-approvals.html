@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-16 Timesheet approvals – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-16 | US-020 | API-048, API-049, API-050, API-051, API-052 -->
+<main data-screen="SCR-16" data-stories="US-020"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-16', title: 'Timesheet approvals', roles: ['PM', 'PMO', 'TM'], defaultRole: 'PM',
+  states: ['Default', 'Selected', 'Loading', 'Empty', 'Error', 'Reject dialog', 'Validation error', 'Approved', 'Rejected', 'Bulk approved', 'Overdue'],
+  spec: { stories: 'US-020', rules: 'BRL-037, BRL-038, BRL-039', messages: 'MSG-029, MSG-048, MSG-049, MSG-050, MSG-053, MSG-054', apis: 'API-048, API-049, API-050, API-051, API-052',
+    notes: 'The PM approves the hours of their project members; the PMO Manager approves the hours of PMs (BRL-037), shown with role PMO Manager. Comment uses a single-line TextInput (OQ-15, ASM-38). "Late" and "Overdue" tags use warning text (ASM-35). Team Member: permission-denied view.' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role === 'TM') return PT.denied(ctx, null, 'Timesheet approvals');
+    var all = ctx.role === 'PMO' ? PD.pmBlocks : PD.approvals.filter(function (b) { return b.status === 'SUBMITTED'; });
+    var first = all[0];
+    var rows = s === 'Empty' ? [] : (s === 'Approved' || s === 'Rejected') ? all.slice(1) : s === 'Bulk approved' ? [] : all;
+    if (s === 'Overdue') rows = rows.map(function (b) { return Object.assign({}, b, { overdue: true }); });
+    var sel = ['Selected', 'Reject dialog', 'Validation error'].indexOf(s) >= 0 ? first : null;
+    var close = function () { ctx.setState('Selected'); };
+    var cols = [
+      { key: 'person', header: 'Person', sortable: true, render: function (r) { return h('a', { className: 'pt-link', href: '#', onClick: function (e) { e.preventDefault(); ctx.setState('Selected'); } }, r.person); } },
+      { key: 'project', header: 'Project', sortable: true, render: function (r) { return h('span', { className: 'ax-num' }, r.project); } },
+      { key: 'hours', header: 'Hours', sortable: true, align: 'right', render: function (r) { return h('span', { className: 'ax-num' }, PT.hours(r.hours)); } },
+      { key: 'submittedAt', header: 'Submitted on', sortable: true, numeric: true, render: function (r) { return h('span', { className: 'pt-row-center' }, PT.dateTime(r.submittedAt), r.late ? PT.warnTag('Late') : null); } },
+      { key: 'status', header: 'Status', sortable: true, render: function (r) { return h('span', { className: 'pt-row-center' }, PT.badge('block', r.status), r.overdue ? PT.warnTag('Overdue') : null); } }];
+    var table = h(A.DataTable, { caption: 'Hours waiting for approval', columns: cols, rowKey: 'blockId', rows: rows, selectable: true, loading: s === 'Loading',
+      error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {}, defaultSort: { key: 'submittedAt', dir: 'asc' },
+      rowActions: function (r) { return [{ label: 'Approve', icon: 'check', inline: true, onClick: function () { ctx.setState('Approved'); } }, { label: 'Reject', icon: 'x', tone: 'danger', onClick: function () { ctx.setState('Reject dialog'); } }]; },
+      empty: h(A.EmptyState, { icon: 'inbox', size: 'sm', title: 'No hours are waiting for your approval.' }) });
+    var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var entries = [{ task: 'Product listing API', h: [8, 6, 7, 2.75, null, null, null] }, { task: 'Weekly client call', h: [null, 1, null, 1, 5, null, null] }];
+    var panel = sel ? h(A.Card, { title: sel.person + ' · ' + sel.project, subtitle: 'Week ' + sel.week + ' · ' + PT.hours(sel.hours),
+      footer: h('div', { className: 'pt-row-center' }, h(A.Button, { variant: 'destructive', icon: 'x', onClick: function () { ctx.setState('Reject dialog'); } }, 'Reject'),
+        h(A.Button, { icon: 'check', onClick: function () { ctx.setState('Approved'); } }, 'Approve')) },
+      h(A.DataTable, { caption: 'Hours by task and day', density: 'compact', rowKey: 'task', rows: entries,
+        columns: [{ key: 'task', header: 'Task' }].concat(DAYS.map(function (d, i) { return { key: d, header: d, align: 'right', render: function (r) { return r.h[i] === null ? '' : h('span', { className: 'ax-num' }, String(r.h[i])); } }; })) })) : null;
+    var modal = (s === 'Reject dialog' || s === 'Validation error') ? h(A.Modal, { title: 'Reject hours', size: 'sm', tone: 'danger', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { variant: 'destructive', onClick: function () { ctx.setState(s === 'Reject dialog' ? 'Rejected' : 'Validation error'); } }, 'Reject')) },
+      h(A.TextInput, { label: 'Comment', required: true, maxLength: 500, hint: '1–500 characters', defaultValue: s === 'Validation error' ? '' : 'Thursday hours look too high for the API task.',
+        error: s === 'Validation error' ? 'Enter a comment to explain the rejection.' : undefined })) : null;
+    var body = h('div', { className: 'ax-page' },
+      s === 'Approved' ? h(A.Toast, { tone: 'success', title: 'Hours of ' + first.person + ' for ' + first.project + ' approved.' }) : null,
+      s === 'Rejected' ? h(A.Toast, { tone: 'success', title: 'Hours of ' + first.person + ' for ' + first.project + ' rejected and returned to them.' }) : null,
+      s === 'Bulk approved' ? h(A.Toast, { tone: 'success', title: all.length + ' blocks approved.' }) : null,
+      h('div', { className: 'pt-row-center' }, h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-left', 'aria-label': 'Previous week' }),
+        h('span', { className: 'pt-h3 ax-num' }, '2026-W49 (30 Nov – 06 Dec 2026)'), h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-right', 'aria-label': 'Next week' }),
+        h('span', { className: 'pt-muted pt-small' }, 'Approve by Wednesday 09/12/2026 18:00')),
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-md' }, h(A.Select, { label: 'Project', options: ['All', 'NW-2026-001'], defaultValue: 'All' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'Status', options: ['Submitted', 'Approved', 'Rejected', 'All'], defaultValue: 'Submitted' })),
+        h('span', { className: 'pt-grow' }), h(A.Button, { variant: 'secondary', icon: 'check', disabled: rows.length === 0, onClick: function () { ctx.setState('Bulk approved'); } }, 'Approve selected')),
+      h('div', { className: sel ? 'pt-with-panel' : '' }, table, panel), modal);
+    return PT.shell(ctx, 'approvals', PT.topbar(ctx, 'Timesheet approvals'), body);
+  }
+});
+</script>
+</body>
+</html>

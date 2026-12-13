@@ -1,0 +1,25 @@
+<!-- @dsCard group="Navigation" height=300 subtitle="mobile · 4 tabs + accent New claim" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>BottomTabBar — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+var T=[{key:'home',label:'Home',icon:'home'},{key:'claims',label:'Claims',icon:'receipt'},{key:'new',label:'New',icon:'plus',cta:true},{key:'approvals',label:'Approvals',icon:'inbox',count:3},{key:'me',label:'Profile',icon:'user'}];
+function St(k,s){ return T.map(function(t){ return t.key===k?Object.assign({},t,s):t; }); }
+function App(){ var s=React.useState('claims');
+  return h('div',{className:'ax-demo'}, Row(
+    Cell('Interactive — tap a tab', h('div',{className:'ax-phone'}, h(A.BottomTabBar,{items:T,active:s[0],onChange:s[1]}))),
+    Cell('Hover (Approvals) · focus (Profile)', h('div',{className:'ax-phone'}, h(A.BottomTabBar,{items:St('me',{state:'focus'}).map(function(t){return t.key==='approvals'?Object.assign({},t,{state:'hover'}):t;}),active:'home'}))),
+    Cell('Pressed (Home) · disabled (Approvals — employee role)', h('div',{className:'ax-phone'}, h(A.BottomTabBar,{items:St('approvals',{disabled:true,count:0}).map(function(t){return t.key==='home'?Object.assign({},t,{state:'pressed'}):t;}),active:'claims'})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

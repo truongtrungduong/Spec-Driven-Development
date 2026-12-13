@@ -1,0 +1,51 @@
+<!-- @dsCard group="Patterns" height=1500 page subtitle="Web · approval list → claim detail" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PatternApprovalFlow — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+var NAV=[{key:'home',label:'Dashboard',icon:'home'},{key:'claims',label:'My claims',icon:'receipt'},{key:'approvals',label:'Approvals',icon:'inbox',count:12},{key:'reports',label:'Reports',icon:'chart'},{section:'Finance'},{key:'export',label:'Export & payment',icon:'export'},{key:'policy',label:'Policies',icon:'file'}];
+function Shell(active,top,body,h0){ return h('div',{className:'ax-shell',style:{height:h0||760,border:'1px solid var(--border-subtle)',borderRadius:12,overflow:'hidden'}}, h(A.SideNav,{items:NAV,active:active}), h('div',{style:{flex:1,minWidth:0,display:'flex',flexDirection:'column',overflow:'auto'}}, top, body)); }
+var ME={initials:'NT',name:'Ngô Thanh',role:'Line manager'};
+var ROWS=[
+ {id:'CL-2026-0142',emp:'Nguyễn Thu Hà',cat:'Meals & entertainment',date:'24/10/2026',ts:20261024,amount:2450000,status:'pending-manager'},
+ {id:'CL-2026-0140',emp:'Bùi Gia Bảo',cat:'Taxi & ride-hailing',date:'22/10/2026',ts:20261022,amount:640000,status:'pending-manager'},
+ {id:'CL-2026-0139',emp:'Trần Minh Khoa',cat:'Air travel',date:'21/10/2026',ts:20261021,amount:12750000,status:'pending-director'},
+ {id:'CL-2026-0133',emp:'Đặng Mai',cat:'Hotel',date:'19/10/2026',ts:20261019,amount:3200000,status:'pending-manager'}];
+
+var COLS=[{key:'id',header:'Claim',sortable:true,render:function(r){return h('div',null,h('a',{href:'#',className:'ax-cell-title ax-num',style:{color:'var(--text-link)',textDecoration:'none'}},r.id),h('div',{className:'ax-cell-sub'},r.cat));}},
+ {key:'emp',header:'Employee',sortable:true},{key:'date',header:'Receipt date',sortable:true,numeric:true,sortValue:function(r){return r.ts;}},
+ {key:'amount',header:'Amount',sortable:true,align:'right',amount:true},{key:'status',header:'Status',render:function(r){return h(A.StatusBadge,{status:r.status,size:'sm'});}}];
+function acts(){ return [{label:'Approve',icon:'check',inline:true},{label:'View details',icon:'eye'},{label:'Reject…',icon:'x'},{label:'Request changes',icon:'pencil'}]; }
+function App(){
+  return h('div',{className:'ax-demo'},
+    Cell('1 · Approval list — filter, sort, bulk approve', Shell('approvals', h(A.TopBar,{title:'Approvals',search:true,notifications:3,user:ME}),
+      h('div',{className:'ax-page'},
+        h('div',{style:{display:'flex',gap:12,alignItems:'flex-end',flexWrap:'wrap'}},
+          h(A.Select,{label:'Status',options:['Waiting for me','All pending','Approved by me','Rejected by me'],defaultValue:'Waiting for me',style:{width:200}}),
+          h('div',{style:{width:200}},h(A.Select,{label:'Category',options:['All categories','Meals & entertainment','Air travel','Hotel'],defaultValue:'All categories'})),
+          h('span',{style:{flex:1}}), h(A.Button,{variant:'secondary',icon:'download'},'Export'), h(A.Button,{icon:'check'},'Approve 2 selected')),
+        h(A.DataTable,{caption:'Claims waiting for your approval',columns:COLS,rows:ROWS,selectable:true,defaultSelected:['CL-2026-0142','CL-2026-0140'],rowActions:acts,defaultSort:{key:'date',dir:'desc'},footer:h('span',{className:'ax-num'},'2 selected · total '+A.formatVND(3090000))})),720)),
+    Cell('2 · Claim detail — summary, receipts, history, sticky decision bar', Shell('approvals', h(A.TopBar,{title:'CL-2026-0139 · Flight HAN–SGN',breadcrumbs:[{label:'Approvals',href:'#'},{label:'CL-2026-0139'}],actions:h(F,null,h(A.Button,{variant:'secondary',icon:'pencil'},'Request changes'),h(A.Button,{variant:'destructive',icon:'x'},'Reject'),h(A.Button,{icon:'check'},'Approve'))}),
+      h('div',{className:'ax-page',style:{display:'grid',gridTemplateColumns:'minmax(0,1fr) 340px',alignItems:'start'}},
+        h('div',{style:{display:'flex',flexDirection:'column',gap:24}},
+          h(A.Card,{title:'Trần Minh Khoa',subtitle:'Engineering · submitted 22/10/2026',actions:h(A.StatusBadge,{status:'pending-director',size:'lg'})},
+            h('div',{className:'ax-inline-alert ax-inline-alert-warning',style:{marginBottom:16}},h(A.Icon,{name:'alert',size:16}),h('span',null,'Above 10.000.000 ₫ — after you approve, this goes to the director.')),
+            h('dl',{className:'ax-dl'}, h('dt',null,'Purpose'),h('dd',null,'Kick-off workshop with Saigon team'), h('dt',null,'Category'),h('dd',null,'Air travel'), h('dt',null,'Receipt date'),h('dd',{className:'ax-num'},'21/10/2026'), h('dt',null,'Cost centre'),h('dd',null,'CC-220 Engineering'), h('dt',null,'Project'),h('dd',null,'PRJ-2026-09 Platform v3')),
+            h('div',{className:'ax-total',style:{marginTop:16}}, h('span',null,'Total'), h('b',null,A.formatVND(12750000)))),
+          h(A.Card,{title:'Receipts'}, h(A.FileList,{files:[{name:'vietjet-eticket-VJ123.pdf',size:220000,status:'done'},{name:'boarding-pass.jpg',size:680000,status:'done'}]}))),
+        h(A.Card,{title:'History'}, h('ol',{className:'ax-timeline'},
+          h('li',null,h('span',{className:'ax-tl-dot',style:{background:'var(--status-submitted)'}},h(A.Icon,{name:'send',size:14,strokeWidth:2})),h('div',{className:'ax-tl-text'},h('b',null,'Submitted'),h('span',{className:'ax-num'},'Trần Minh Khoa · 22/10/2026 09:14'))),
+          h('li',null,h('span',{className:'ax-tl-dot',style:{background:'var(--status-approved)'}},h(A.Icon,{name:'check',size:14,strokeWidth:2})),h('div',{className:'ax-tl-text'},h('b',null,'Approved by manager'),h('span',{className:'ax-num'},'Ngô Thanh · 23/10/2026 16:02'),h('q',null,'Approved — pre-agreed trip.'))),
+          h('li',null,h('span',{className:'ax-tl-dot',style:{background:'var(--status-pending-director)'}},h(A.Icon,{name:'hourglass',size:14,strokeWidth:2})),h('div',{className:'ax-tl-text'},h('b',null,'Waiting for director'),h('span',null,'Lâm Quốc Việt')))))),720)));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind PMS – clickable prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: Step 4 navigation index for SCR-01 to SCR-22 (see ../screen-inventory.md) -->
+<main data-screen="INDEX" data-stories="all"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script>
+var A = window.AcmeDS, h = React.createElement;
+var GROUPS = [
+  ['Access, users and clients (EP-01, EP-02)', [
+    ['SCR-01', 'Sign in', 'SCR-01-sign-in.html', 'US-001', 'All'],
+    ['SCR-02', 'Change password', 'SCR-02-change-password.html', 'US-002', 'All'],
+    ['SCR-03', 'Users', 'SCR-03-users.html', 'US-003', 'Admin'],
+    ['SCR-04', 'User detail', 'SCR-04-user-detail.html', 'US-004', 'Admin'],
+    ['SCR-05', 'Clients', 'SCR-05-clients.html', 'US-005', 'Admin']]],
+  ['Projects (EP-03)', [
+    ['SCR-06', 'Projects', 'SCR-06-projects.html', 'US-010', 'PM, Team Member, Director, PMO Manager'],
+    ['SCR-07', 'Project form', 'SCR-07-project-form.html', 'US-006', 'PM'],
+    ['SCR-08', 'Project detail (Overview, History, status actions)', 'SCR-08-project-detail.html', 'US-010, US-007, US-008, US-009, US-027', 'PM, Director, PMO Manager, Team Member'],
+    ['SCR-09', 'Project members', 'SCR-09-project-members.html', 'US-011', 'PM (edit); others read'],
+    ['SCR-10', 'Project milestones', 'SCR-10-project-milestones.html', 'US-012', 'PM (edit); others read'],
+    ['SCR-13', 'Project approvals', 'SCR-13-project-approvals.html', 'US-008', 'Director']]],
+  ['Milestones and tasks (EP-04)', [
+    ['SCR-11', 'Project tasks (board and list)', 'SCR-11-project-tasks.html', 'US-014, US-013', 'Project members, Director, PMO Manager'],
+    ['SCR-12', 'Task detail and form', 'SCR-12-task-detail.html', 'US-013, US-014, US-015, US-016', 'PM, assignee, members'],
+    ['SCR-14', 'My tasks', 'SCR-14-my-tasks.html', 'US-017', 'PM, Team Member']]],
+  ['Timesheets (EP-05)', [
+    ['SCR-15', 'My timesheet', 'SCR-15-my-timesheet.html', 'US-018, US-019', 'PM, Team Member'],
+    ['SCR-16', 'Timesheet approvals', 'SCR-16-timesheet-approvals.html', 'US-020', 'PM, PMO Manager']]],
+  ['Portfolio and reporting (EP-06)', [
+    ['SCR-17', 'Portfolio', 'SCR-17-portfolio.html', 'US-021, US-027', 'Director, PMO Manager'],
+    ['SCR-18', 'Timesheet compliance', 'SCR-18-timesheet-compliance.html', 'US-022', 'PMO Manager']]],
+  ['Release 2 (EP-09, EP-10, EP-11)', [
+    ['SCR-19', 'Cost rates', 'SCR-19-cost-rates.html', 'US-026', 'Admin'],
+    ['SCR-20', 'Resource allocation', 'SCR-20-resource-allocation.html', 'US-029', 'PMO Manager'],
+    ['SCR-21', 'Project allocation', 'SCR-21-project-allocation.html', 'US-030', 'PM, PMO Manager'],
+    ['SCR-22', 'Status report', 'SCR-22-status-report.html', 'US-031', 'PM']]]];
+function Index() {
+  return h('div', { className: 'ax-page' },
+    h('div', { className: 'pt-stack' },
+      h('h1', { className: 'pt-h2' }, 'Northwind PMS – clickable prototype (Step 4)'),
+      h('p', { className: 'pt-muted' }, 'Each screen has a prototype toolbar to switch role and UI state, and a spec panel listing its stories, rules, messages and APIs. Built only with ACME Expense DS. Screen list and design-system gaps: 03-ui-prototype/screen-inventory.md.')),
+    GROUPS.map(function (g) {
+      return h(A.DataTable, { key: g[0], caption: g[0], rowKey: 'id', rows: g[1].map(function (r) { return { id: r[0], name: r[1], href: r[2], stories: r[3], roles: r[4] }; }),
+        columns: [
+          { key: 'id', header: 'ID', width: '10%', render: function (r) { return h('span', { className: 'ax-num' }, r.id); } },
+          { key: 'name', header: 'Screen', render: function (r) { return h('a', { className: 'pt-link', href: r.href }, r.name); } },
+          { key: 'stories', header: 'Stories' },
+          { key: 'roles', header: 'Roles' }] });
+    }));
+}
+ReactDOM.createRoot(document.querySelector('main')).render(h(Index));
+</script>
+</body>
+</html>

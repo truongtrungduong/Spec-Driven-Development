@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-01 Sign in – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-01 | US-001 | API-001, API-002 -->
+<main data-screen="SCR-01" data-stories="US-001"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h;
+PT.mount({
+  screen: 'SCR-01', title: 'Sign in', roles: [],
+  states: ['Empty', 'Loading', 'Error', 'Validation error', 'Session expired', 'Success'],
+  spec: { stories: 'US-001', rules: 'BRL-003, BRL-005, BRL-006, BRL-007, BRL-046', messages: 'MSG-001, MSG-002, MSG-003, MSG-004, MSG-013, MSG-014', apis: 'API-001, API-002',
+    notes: 'Error state cycles through MSG-001 (wrong credentials), MSG-002 (locked), MSG-003 (inactive) – see the selector in the alert.' },
+  render: function (ctx) {
+    var s = ctx.state;
+    var errText = ['Email or password is incorrect.', 'Your account is locked for 15 minutes after 5 failed sign-in attempts. Try again later or contact the Admin.', 'Your account is inactive. Contact the Admin.'];
+    var ei = React.useState(0);
+    if (s === 'Success') return h('div', { className: 'pt-center' }, h(A.Card, { title: 'Signed in' },
+      h('p', null, 'The home page for the role opens: My tasks (Project Manager, Team Member), Portfolio (Director, PMO Manager), Users (Admin).'),
+      h('p', null, 'If the password must be changed, ', h('a', { className: 'pt-link', href: 'SCR-02-change-password.html' }, 'Change password (SCR-02)'), ' opens instead.')));
+    return h('div', { className: 'pt-center' },
+      h('div', { className: 'pt-narrow pt-stack' },
+        h('h1', { className: 'pt-h2', style: { textAlign: 'center' } }, 'Northwind PMS'),
+        h(A.Card, { title: 'Sign in' },
+          h('form', { className: 'pt-stack', onSubmit: function (e) { e.preventDefault(); } },
+            s === 'Error' ? h('div', { className: 'ax-inline-alert ax-inline-alert-danger', role: 'alert' }, h(A.Icon, { name: 'alert', size: 16 }),
+              h('span', { className: 'pt-grow' }, errText[ei[0]]),
+              h('button', { type: 'button', className: 'pt-link', style: { border: 0, background: 'none', cursor: 'pointer' }, onClick: function () { ei[1]((ei[0] + 1) % 3); } }, 'Next variant')) : null,
+            s === 'Session expired' ? h('div', { className: 'ax-inline-alert ax-inline-alert-info', role: 'status' }, h(A.Icon, { name: 'info', size: 16 }),
+              h('span', null, 'Your session ended after 30 minutes without activity. Please sign in again.')) : null,
+            h(A.TextInput, { label: 'Email', type: 'email', required: true, autoFocus: s === 'Empty', defaultValue: s === 'Empty' ? '' : (s === 'Validation error' ? 'tina.dev@' : 'dev@northwind.example'),
+              error: s === 'Validation error' ? 'Enter a valid email address.' : undefined }),
+            h(A.TextInput, { label: 'Password', type: 'password', required: true, defaultValue: s === 'Loading' ? 'Northwind2027' : '',
+              error: s === 'Validation error' ? 'This field is required.' : undefined }),
+            h(A.Button, { type: 'submit', block: true, loading: s === 'Loading', loadingText: 'Signing in' }, 'Sign in')))));
+  }
+});
+</script>
+</body>
+</html>

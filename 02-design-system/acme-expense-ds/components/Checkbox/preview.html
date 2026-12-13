@@ -1,0 +1,32 @@
+<!-- @dsCard group="Inputs" height=300 subtitle="checked · indeterminate · all states" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkbox — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'},
+    h('div',{className:'ax-demo-grid',style:{gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))'}},
+      Cell('Default', h(A.Checkbox,{label:'Billable to client'})),
+      Cell('Checked', h(A.Checkbox,{label:'Billable to client',checked:true})),
+      Cell('Indeterminate', h(A.Checkbox,{label:'Select all (3 of 8)',indeterminate:true})),
+      Cell('Hover', h(A.Checkbox,{label:'Billable to client',state:'hover'})),
+      Cell('Focus', h(A.Checkbox,{label:'Billable to client',state:'focus'})),
+      Cell('Pressed', h(A.Checkbox,{label:'Billable to client',state:'pressed'})),
+      Cell('Disabled', h(A.Checkbox,{label:'Billable to client',disabled:true})),
+      Cell('Disabled checked', h(A.Checkbox,{label:'Has receipt',disabled:true,checked:true})),
+      Cell('Error', h(A.Checkbox,{label:'I confirm this is a business expense',error:true})),
+      Cell('Loading', h('span',{style:{display:'inline-flex',gap:8,alignItems:'center',color:'var(--text-secondary)'}}, h(A.Spinner,null),'Saving…'))),
+    Cell('With description · mobile row (44pt min)', h('div',{style:{width:343,background:'var(--surface)',padding:'0 16px',borderRadius:12,border:'1px solid var(--border-subtle)'}}, h(A.Checkbox,{platform:'mobile',label:'I confirm this is a business expense',description:'Required before you submit.',defaultChecked:true}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

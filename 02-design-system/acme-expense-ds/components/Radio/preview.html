@@ -1,0 +1,31 @@
+<!-- @dsCard group="Inputs" height=320 subtitle="single choice in a fieldset" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Radio — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'},
+    Row(h('fieldset',{className:'ax-fieldset',style:{width:300}}, h('legend',{className:'ax-field-label'},'Payment method',h('span',{className:'ax-field-req'},'*')),
+        h(A.Radio,{name:'pm',label:'Paid with my own money',description:'Reimbursed to your salary account.',defaultChecked:true}),
+        h(A.Radio,{name:'pm',label:'Company card',description:'No reimbursement; for reconciliation.'}),
+        h(A.Radio,{name:'pm',label:'Cash advance',disabled:true,description:'No open advance on your account.'})),
+      h('fieldset',{className:'ax-fieldset',style:{width:300}}, h('legend',{className:'ax-field-label'},'Trip type'),
+        h(A.Radio,{name:'tt',label:'Domestic',error:true}), h(A.Radio,{name:'tt',label:'International',error:true}),
+        h('div',{className:'ax-field-error'},h(A.Icon,{name:'alert',size:16}),'Choose a trip type.'))),
+    h('div',{className:'ax-demo-grid',style:{gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))'}},
+      Cell('Default',h(A.Radio,{label:'Option'})), Cell('Selected',h(A.Radio,{label:'Option',checked:true})), Cell('Hover',h(A.Radio,{label:'Option',state:'hover'})),
+      Cell('Focus',h(A.Radio,{label:'Option',state:'focus',checked:true})), Cell('Pressed',h(A.Radio,{label:'Option',state:'pressed'})), Cell('Disabled',h(A.Radio,{label:'Option',disabled:true,checked:true})),
+      Cell('Loading', h('span',{style:{display:'inline-flex',gap:8,alignItems:'center',color:'var(--text-secondary)'}}, h(A.Spinner,null),'Loading…'))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

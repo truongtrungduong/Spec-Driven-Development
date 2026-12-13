@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-15 My timesheet – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-15 | US-018, US-019 | API-043, API-044, API-045, API-046, API-047 -->
+<main data-screen="SCR-15" data-stories="US-018,US-019"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+PT.mount({
+  screen: 'SCR-15', title: 'My timesheet', roles: ['TM', 'PM', 'DIRECTOR'], defaultRole: 'TM',
+  states: ['Draft', 'Loading', 'Empty', 'Error', 'Validation error', 'Saved', 'Submit confirm', 'Submitted', 'Late', 'Rejected', 'Fully approved'],
+  spec: { stories: 'US-018 (log hours), US-019 (submit, block status)', rules: 'BRL-031, BRL-032, BRL-033, BRL-034, BRL-035, BRL-036, BRL-037, BRL-040, BRL-055, BRL-056',
+    messages: 'MSG-028, MSG-041, MSG-042, MSG-043, MSG-044, MSG-045, MSG-046, MSG-047, MSG-053', apis: 'API-043, API-044, API-045, API-046, API-047',
+    notes: 'Grid = DS DataTable with small TextInput cells (screen-inventory.md). Today is Thursday 10/12/2026: Friday to Sunday are future days and disabled (BRL-034). "Submitted (late)" = Submitted badge plus a warning "Late" tag (ASM-35). Director: "Timesheet" is not in the navigation (BRL-032).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role === 'DIRECTOR') return PT.denied(ctx, null, 'Timesheet');
+    var wk = PD.week, ve = s === 'Validation error';
+    var weekStatus = { Submitted: 'SUBMITTED', Late: 'SUBMITTED', Rejected: 'SUBMITTED', 'Fully approved': 'FULLY_APPROVED' }[s] || 'DRAFT';
+    var blockStatus = { Submitted: 'SUBMITTED', Late: 'SUBMITTED', Rejected: 'REJECTED', 'Fully approved': 'APPROVED' }[s] || 'DRAFT';
+    var locked = blockStatus === 'SUBMITTED' || blockStatus === 'APPROVED';
+    var rows = PD.timesheetRows.map(function (r) { return { taskId: r.taskId, project: r.project, task: r.task, hours: s === 'Empty' ? [null, null, null, null, null, null, null] : r.hours.slice() }; });
+    if (ve) rows[0].hours[3] = 11;
+    var dayTot = DAYS.map(function (d, i) { return rows.reduce(function (a, r) { return a + (r.hours[i] || 0); }, 0); });
+    var weekTot = dayTot.reduce(function (a, b) { return a + b; }, 0);
+    var cols = [{ key: 'task', header: 'Task', render: function (r) { return r.total ? h('b', null, 'Day total') : h('div', null, h('div', { className: 'ax-cell-title' }, r.task), h('div', { className: 'ax-cell-sub' }, r.project)); } }]
+      .concat(DAYS.map(function (d, i) { return { key: 'd' + i, header: d + ' ' + PT.date(wk.days[i]).slice(0, 5), align: 'right', render: function (r) {
+        if (r.total) return h('b', { className: dayTot[i] > 12 ? 'pt-danger ax-num' : 'ax-num' }, PT.hours(dayTot[i]));
+        var err = ve && r.taskId === 't2' && i === 3 ? 'You cannot log more than 12 hours on 10/12/2026 across all projects.' : undefined;
+        return h('div', { className: 'pt-grid-input' }, h(A.TextInput, { size: 'sm', 'aria-label': r.task + ' ' + d, inputMode: 'decimal', defaultValue: r.hours[i] === null ? '' : String(r.hours[i]),
+          disabled: i > wk.todayIndex || locked, error: err })); } }; }))
+      .concat([{ key: 'tot', header: 'Total', align: 'right', render: function (r) {
+        return h('b', { className: 'ax-num' }, PT.hours(r.total ? weekTot : r.hours.reduce(function (a, b) { return a + (b || 0); }, 0))); } },
+        { key: 'rm', header: '', render: function (r) { return r.total || locked ? null : h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'trash', 'aria-label': 'Remove row' }); } }]);
+    var grid = h(A.DataTable, { caption: 'Hours for ' + wk.label, columns: cols, rowKey: 'taskId', density: 'compact', loading: s === 'Loading',
+      rows: rows.concat([{ taskId: 'total', total: true }]) });
+    var weekBadge = h('span', { className: 'pt-row-center' }, PT.badge('week', weekStatus, 'md'), s === 'Late' ? PT.warnTag('Late') : null);
+    var header = h('div', { className: 'pt-row-center' },
+      h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-left', 'aria-label': 'Previous week' }),
+      h('span', { className: 'pt-h3 ax-num' }, wk.label),
+      h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-right', 'aria-label': 'Next week', disabled: true }),
+      weekBadge, h('span', { className: 'pt-muted pt-small' }, wk.deadline));
+    var panel = h(A.Card, { title: 'Approval by project' },
+      h('div', { className: 'pt-stack' },
+        h('div', { className: 'pt-row-center' }, h('span', { className: 'ax-num pt-grow' }, 'NW-2026-001 Contoso Online Store Redesign'), PT.badge('block', blockStatus)),
+        h('div', { className: 'pt-small pt-muted' }, PT.hours(weekTot) + (blockStatus === 'APPROVED' ? ' · approved by Peter PM on 15/12/2026 10:05' : blockStatus === 'REJECTED' ? ' · rejected by Peter PM on 15/12/2026 09:40' : blockStatus === 'SUBMITTED' ? ' · approver Peter PM' : '')),
+        s === 'Rejected' ? PT.alert('danger', 'x-circle', h(F, null, h('b', null, 'Comment: '), 'Thursday hours look too high for the API task. Please split them with the client call.')) : null,
+        s === 'Rejected' ? h(A.Button, { icon: 'send', onClick: function () { ctx.setState('Submitted'); } }, 'Resubmit NW-2026-001') : null));
+    var modal = s === 'Submit confirm' ? h(A.Modal, { title: 'Submit week', size: 'sm', onClose: function () { ctx.setState('Draft'); },
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: function () { ctx.setState('Draft'); } }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState('Submitted'); } }, 'Submit')) },
+      h('div', { className: 'pt-stack' }, h('p', null, 'Submit week 2026-W50? You cannot change submitted hours unless they are rejected.'), h('div', { className: 'ax-total' }, h('span', null, 'Week total'), h('b', { className: 'ax-num' }, PT.hours(weekTot))))) : null;
+    var actions = weekStatus === 'DRAFT' ? h(F, null, h(A.Button, { variant: 'secondary', disabled: ve, onClick: function () { ctx.setState('Saved'); } }, 'Save'),
+      h(A.Button, { icon: 'send', disabled: ve, onClick: function () { ctx.setState('Submit confirm'); } }, 'Submit week')) : null;
+    var body = h('div', { className: 'ax-page' },
+      s === 'Saved' ? h(A.Toast, { tone: 'success', title: 'Timesheet saved.' }) : null,
+      s === 'Submitted' ? h(A.Toast, { tone: 'success', title: 'Week 2026-W50 submitted.' }) : null,
+      s === 'Late' ? h(A.Toast, { tone: 'warning', title: 'Week 2026-W50 submitted after the deadline (Monday 12:00) and is marked late.' }) : null,
+      s === 'Error' ? PT.alert('danger', 'alert', 'Something went wrong. Try again.') : null,
+      s === 'Empty' ? PT.alert('info', 'info', 'Add your hours for this week.') : null,
+      locked ? PT.alert('info', 'info', 'This item is ' + (blockStatus === 'APPROVED' ? 'Approved' : 'Submitted') + ' and cannot be changed.') : null,
+      header,
+      h('div', { className: 'pt-stack' },
+        h('div', { className: 'pt-stack' }, grid,
+          !locked ? h('div', { className: 'pt-row' }, h('div', { className: 'pt-w-md' }, h(A.Select, { label: 'Add row', placeholder: 'Choose a task from your Active projects',
+            defaultValue: '', options: [{ label: 'NW-2026-001 · Checkout page', value: 't3' }, { label: 'NW-2026-001 · Test plan', value: 't4' }] }))) : null,
+          h('p', { className: 'pt-small pt-muted' }, 'Tab moves across cells day by day. Hours in steps of 0.25; at most 12 h per day across all projects.')),
+        panel), modal);
+    return PT.shell(ctx, 'timesheet', PT.topbar(ctx, 'My timesheet', { actions: actions }), body);
+  }
+});
+</script>
+</body>
+</html>

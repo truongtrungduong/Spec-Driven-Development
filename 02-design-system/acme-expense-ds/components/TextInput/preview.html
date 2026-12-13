@@ -1,0 +1,31 @@
+<!-- @dsCard group="Inputs" height=420 subtitle="label · hint · error · all states" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>TextInput — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  var w={style:{width:260}};
+  return h('div',{className:'ax-demo'},
+    h('div',{className:'ax-demo-grid'},
+      Cell('Default', h(A.TextInput,{label:'Merchant',placeholder:'e.g. Highlands Coffee',hint:'As printed on the receipt.'})),
+      Cell('Hover', h(A.TextInput,{label:'Merchant',defaultValue:'Highlands Coffee',state:'hover'})),
+      Cell('Focus', h(A.TextInput,{label:'Merchant',defaultValue:'Highlands Coff',state:'focus'})),
+      Cell('Pressed / active', h(A.TextInput,{label:'Merchant',defaultValue:'Highlands Coffee',state:'pressed'})),
+      Cell('Disabled', h(A.TextInput,{label:'Cost centre',defaultValue:'CC-410 Sales HCMC',disabled:true,hint:'Set from your profile.'})),
+      Cell('Error', h(A.TextInput,{label:'Merchant',required:true,error:'Enter the merchant name.'})),
+      Cell('Loading (validating)', h(A.TextInput,{label:'Project code',defaultValue:'PRJ-2026-07',loading:true})),
+      Cell('With icon, optional', h(A.TextInput,{label:'Search',icon:'search',optional:true,placeholder:'Claim ID or name'}))),
+    Cell('Mobile — 48px, 16px text', h('div',{style:{width:343}}, h(A.TextInput,{platform:'mobile',label:'Purpose',required:true,placeholder:'Client dinner with Vinamilk'}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

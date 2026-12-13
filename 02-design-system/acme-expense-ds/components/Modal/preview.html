@@ -1,0 +1,26 @@
+<!-- @dsCard group="Overlays" height=520 subtitle="web dialog · confirm, form, loading" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Modal — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function Box(t,el,w){ return Cell(t, h('div',{style:{position:'relative',width:w||520,height:400,borderRadius:12,overflow:'hidden',background:'var(--bg-app)',border:'1px solid var(--border-subtle)'}}, el)); }
+function App(){ var c=React.useState('');
+  return h('div',{className:'ax-demo'}, Row(
+    Box('Reject with comment (error shown)', h(A.Modal,{contained:true,size:'sm',tone:'danger',title:'Reject claim CL-2026-0127?',onClose:function(){},footer:h(F,null,h(A.Button,{variant:'tertiary'},'Cancel'),h(A.Button,{variant:'destructive'},'Reject claim'))},
+      h('p',{style:{margin:0,color:'var(--text-secondary)'}},'Phạm Quỳnh will be notified and can edit and resubmit.'),
+      h(A.TextInput,{label:'Reason',required:true,value:c[0],onChange:function(e){c[1](e.target.value);},error:c[0]?null:'Add a reason so the employee knows what to fix.'})),420),
+    Box('Loading (submitting)', h(A.Modal,{contained:true,size:'sm',title:'Approve 3 claims?',onClose:function(){},loading:true,footer:h(F,null,h(A.Button,{variant:'tertiary',disabled:true},'Cancel'),h(A.Button,{loading:true,loadingText:'Approving…'},'Approve 3 claims'))},
+      h('p',{style:{margin:0}},'Total ',h('b',{className:'ax-num'},A.formatVND(15585000)),'. They’ll move to Pending director or Approved, depending on the amount.')),420)));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

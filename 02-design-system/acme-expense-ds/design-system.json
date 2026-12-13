@@ -1,0 +1,38 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-10-28T16:41:36Z"
+ },
+ "title": "ACME Expense DS",
+ "namespace": "AcmeDS",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18.3.1",
+   "global": "React",
+   "file": "components/lib/react.production.min.js"
+  },
+  {
+   "name": "react-dom",
+   "version": "18.3.1",
+   "global": "ReactDOM",
+   "file": "components/lib/react-dom.production.min.js"
+  }
+ ],
+ "sections": {},
+ "groups": [],
+ "assetGroups": {},
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "D",
+  "at": "2026-10-28T16:41:36Z",
+  "via": "Cowork",
+  "note": "Initial system from the ACME Expense brand brief"
+ }
+}

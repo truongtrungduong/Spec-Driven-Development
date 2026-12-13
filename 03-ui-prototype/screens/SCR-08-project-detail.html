@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-08 Project detail – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-08 | US-010, US-007, US-008, US-009, US-027 | API-020, API-023, API-024, API-056 -->
+<main data-screen="SCR-08" data-stories="US-010,US-007,US-008,US-009,US-027"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+var STATES = ['Default', 'Loading', 'Error', 'History', 'Submit confirm', 'Submitted', 'Returned', 'Reject dialog', 'Reject validation', 'Approved',
+  'Hold dialog', 'Complete confirm', 'Status changed', 'Cancel dialog', 'Cancel validation', 'Final', 'Permission denied'];
+// Which sample project and role each state demonstrates (role can still be switched).
+var STATE_PROJECT = { 'Submit confirm': 'p2', 'Submitted': 'p2', 'Returned': 'p2', 'Reject dialog': 'p3', 'Reject validation': 'p3', 'Approved': 'p3' };
+var REJECTION = { from: 'PENDING_APPROVAL', to: 'DRAFT', by: 'Diana Director', at: '2026-12-05T11:15:00', reason: 'The budget amount is too high for this scope. Reduce it or split the work.' };
+PT.mount({
+  screen: 'SCR-08', title: 'Project detail', roles: ['PM', 'DIRECTOR', 'PMO', 'TM'], defaultRole: 'PM',
+  states: STATES,
+  spec: { stories: 'US-010 (Overview, History), US-007 (submit), US-008 (approve/reject from detail), US-009 (status changes), US-027 (Budget panel, R2)',
+    rules: 'BRL-008, BRL-014, BRL-015, BRL-016, BRL-017, BRL-027, BRL-042, BRL-048, BRL-049, BRL-050',
+    messages: 'MSG-021, MSG-022, MSG-023, MSG-024, MSG-025, MSG-026, MSG-027, MSG-028, MSG-029, MSG-053', apis: 'API-020, API-023, API-024, API-056',
+    notes: 'Use ?project=p1…p4 to open another sample project. Header actions depend on status and role (DT-03). Reason fields use a single-line TextInput: the design system has no text area (OQ-15, ASM-38). The Budget panel is Release 2 and visible to Director and PMO Manager only (US-027).' },
+  render: function (ctx) {
+    var s = ctx.state, role = ctx.role;
+    if (s === 'Permission denied') return PT.denied(ctx, 'projects', 'Project');
+    ctx.onAction = ctx.setState;
+    var base = PT.projectById(STATE_PROJECT[s] || PT.param('project') || 'p1');
+    var p = Object.assign({}, base);
+    if (s === 'Submitted') p.status = 'PENDING_APPROVAL';
+    if (s === 'Approved') p.status = 'ACTIVE';
+    if (s === 'Status changed') p.status = 'ON_HOLD';
+    if (s === 'Final') p.status = 'COMPLETED';
+    var tab = (s === 'History' || PT.param('tab') === 'history') ? 'history' : 'overview';
+    var close = function () { ctx.setState('Default'); };
+
+    // ---- Overview (US-010 §2.2) ----
+    var overview = h(A.Card, { title: 'Overview', loading: s === 'Loading', error: s === 'Error' ? 'Something went wrong. Try again.' : undefined },
+      h('dl', { className: 'ax-dl' },
+        h('dt', null, 'Code'), h('dd', { className: 'ax-num' }, p.code),
+        h('dt', null, 'Client'), h('dd', null, p.client),
+        h('dt', null, 'Type'), h('dd', null, p.type),
+        h('dt', null, 'Project Manager'), h('dd', null, p.pm),
+        h('dt', null, 'Start – End'), h('dd', { className: 'ax-num' }, PT.date(p.start) + ' – ' + PT.date(p.end)),
+        h('dt', null, 'Budget'), h('dd', { className: 'ax-num' }, p.budgetHours.toLocaleString('en-US') + ' h · ' + PT.usd(p.budgetAmount)),
+        h('dt', null, 'Progress'), h('dd', null, p.progress === null ? '–' : PT.progress(p.progress, false, p.progress + ' %')),
+        h('dt', null, 'Overdue tasks'), h('dd', null, p.overdue > 0 ? PT.warnTag(String(p.overdue)) : h('span', { className: 'ax-num' }, '0'))));
+
+    // ---- Budget panel (US-027, R2): Director and PMO Manager only ----
+    var hPct = Math.round(p.approvedHours / p.budgetHours * 100), cPct = Math.round(p.actualCost / p.budgetAmount * 100);
+    var budget = (role === 'DIRECTOR' || role === 'PMO') ? h(A.Card, { title: 'Budget', subtitle: 'Release 2 · approved hours only', loading: s === 'Loading' },
+      h('div', { className: 'pt-stack' },
+        h('div', null, h('div', { className: 'ax-field-label' }, 'Hours used'),
+          PT.progress(hPct, hPct >= 80, p.approvedHours.toLocaleString('en-US') + ' / ' + p.budgetHours.toLocaleString('en-US') + ' h (' + hPct + ' %)')),
+        h('div', null, h('div', { className: 'ax-field-label' }, 'Cost used'),
+          PT.progress(cPct, cPct >= 80, p.actualCost.toLocaleString('en-US') + ' / ' + PT.usd(p.budgetAmount) + ' (' + cPct + ' %)')),
+        (hPct >= 80 || cPct >= 80) ? PT.alert('warning', 'alert', 'Budget use is at 80 % or more (BRL-050).') : null)) : null;
+
+    // ---- History tab (US-010 §2.5) ----
+    var hist = PD.statusHistory.slice();
+    if (p.id === 'p2') hist = [PD.statusHistory[0], { from: 'DRAFT', to: 'PENDING_APPROVAL', by: 'Peter PM', at: '2026-12-03T16:40:00', reason: '' }, REJECTION];
+    var history = h(A.DataTable, { caption: 'Status history', rowKey: 'at', rows: hist.slice().reverse(), loading: s === 'Loading',
+      columns: [
+        { key: 'at', header: 'Date-time', render: function (r) { return h('span', { className: 'ax-num' }, PT.dateTime(r.at)); } },
+        { key: 'to', header: 'From → To', render: function (r) { return h('span', { className: 'pt-row-center' }, r.from ? PT.badge('project', r.from) : '–', '→', PT.badge('project', r.to)); } },
+        { key: 'by', header: 'By' },
+        { key: 'reason', header: 'Reason', render: function (r) { return r.reason || '–'; } }] });
+
+    // ---- Dialogs (US-007, US-008, US-009) ----
+    var modal = null;
+    if (s === 'Submit confirm') modal = h(A.Modal, { title: 'Submit for approval', size: 'sm', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState('Submitted'); } }, 'Confirm')) },
+      'Submit project ' + p.code + ' for approval? You cannot edit it while it waits for the Director.');
+    if (s === 'Reject dialog' || s === 'Reject validation') modal = h(A.Modal, { title: 'Reject project ' + p.code, size: 'sm', tone: 'danger', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { variant: 'destructive', onClick: function () { ctx.setState('Reject validation'); } }, 'Reject')) },
+      h(A.TextInput, { label: 'Reason', required: true, maxLength: 500, defaultValue: s === 'Reject validation' ? '' : 'The budget amount is too high for this scope.', error: s === 'Reject validation' ? 'Enter a reason.' : undefined }));
+    if (s === 'Hold dialog') modal = h(A.Modal, { title: 'Put on hold', size: 'sm', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState('Status changed'); } }, 'Put on hold')) },
+      h(A.TextInput, { label: 'Reason', maxLength: 500, placeholder: 'Optional', hint: '0–500 characters' }));
+    if (s === 'Complete confirm') modal = h(A.Modal, { title: 'Mark completed', size: 'sm', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { icon: 'check', onClick: function () { ctx.setState('Final'); } }, 'Confirm')) },
+      'Mark project ' + p.code + ' as Completed? The project becomes read-only.');
+    if (s === 'Cancel dialog' || s === 'Cancel validation') modal = h(A.Modal, { title: 'Cancel project', size: 'sm', tone: 'danger', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Keep project'), h(A.Button, { variant: 'destructive', onClick: function () { ctx.setState('Cancel validation'); } }, 'Cancel project')) },
+      h('div', { className: 'pt-stack' }, h('p', null, 'Cancel project ' + p.code + '? A cancelled project cannot be reopened.'),
+        h(A.TextInput, { label: 'Reason', required: true, maxLength: 500, defaultValue: '', error: s === 'Cancel validation' ? 'Enter a reason.' : undefined })));
+
+    var toast = null;
+    if (s === 'Submitted') toast = h(A.Toast, { tone: 'success', title: 'Project ' + p.code + ' submitted for approval.' });
+    if (s === 'Approved') toast = h(A.Toast, { tone: 'success', title: 'Project ' + p.code + ' approved. It is now Active.' });
+    if (s === 'Status changed') toast = h(A.Toast, { tone: 'success', title: 'Project ' + p.code + ' is now On Hold.' });
+
+    var body = h('div', { className: 'ax-page' },
+      PT.projectTabs(ctx, tab),
+      toast,
+      s === 'Returned' ? PT.alert('warning', 'alert', h(F, null, h('b', null, 'Rejected by ' + REJECTION.by + ' on ' + PT.date(REJECTION.at) + ': '), REJECTION.reason)) : null,
+      s === 'Final' ? PT.alert('info', 'info', 'This item is Completed and cannot be changed.') : null,
+      tab === 'history' ? history : h('div', { className: budget ? 'pt-split' : '' }, overview, budget),
+      modal);
+    return PT.shell(ctx, 'projects', PT.projectHeader(ctx, p), body);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!-- @dsCard group="Patterns" height=820 page subtitle="Web · create / edit a claim" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PatternClaimFormWeb — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+var NAV=[{key:'home',label:'Dashboard',icon:'home'},{key:'claims',label:'My claims',icon:'receipt'},{key:'approvals',label:'Approvals',icon:'inbox',count:12},{key:'reports',label:'Reports',icon:'chart'},{section:'Finance'},{key:'export',label:'Export & payment',icon:'export'},{key:'policy',label:'Policies',icon:'file'}];
+function Shell(active,top,body,h0){ return h('div',{className:'ax-shell',style:{height:h0||760,border:'1px solid var(--border-subtle)',borderRadius:12,overflow:'hidden'}}, h(A.SideNav,{items:NAV,active:active}), h('div',{style:{flex:1,minWidth:0,display:'flex',flexDirection:'column',overflow:'auto'}}, top, body)); }
+var ME={initials:'NT',name:'Ngô Thanh',role:'Line manager'};
+var CATS=['Meals & entertainment','Taxi & ride-hailing','Air travel','Hotel','Mobile & internet','Office supplies'];
+
+function App(){ var a=React.useState(2450000);
+  return h('div',{className:'ax-demo'}, Shell('claims',
+    h(A.TopBar,{title:'New claim',breadcrumbs:[{label:'My claims',href:'#'},{label:'New claim'}],user:{initials:'HA',name:'Nguyễn Thu Hà',role:'Sales HCMC'}}),
+    h('div',{className:'ax-page',style:{display:'grid',gridTemplateColumns:'minmax(0,1fr) 320px',alignItems:'start'}},
+      h('div',{style:{display:'flex',flexDirection:'column',gap:24}},
+        h(A.Card,{title:'Details'}, h('div',{className:'ax-grid-2'},
+          h(A.TextInput,{className:'ax-span-2',label:'Purpose',required:true,defaultValue:'Client dinner with Vinamilk procurement team'}),
+          h(A.Select,{label:'Category',required:true,options:CATS,defaultValue:'Meals & entertainment'}),
+          h(A.DatePicker,{label:'Receipt date',required:true,defaultValue:'24/10/2026'}),
+          h(A.AmountInput,{label:'Amount',required:true,value:a[0],onChange:a[1],limit:3000000}),
+          h(A.TextInput,{label:'Merchant',required:true,error:'Enter the merchant name.'}),
+          h(A.Select,{label:'Project',optional:true,options:['PRJ-2026-07 Vinamilk renewal','PRJ-2026-11 Retail pilot'],placeholder:'None',defaultValue:''}),
+          h('div',{style:{alignSelf:'end'}},h(A.Checkbox,{label:'Billable to client',defaultChecked:true})))),
+        h(A.Card,{title:'Receipts',subtitle:'At least one per claim'}, h(A.FileUpload,{label:'Receipt files',files:[{name:'vinamilk-dinner-receipt.jpg',size:512000,status:'done'}]}))),
+      h('div',{style:{position:'sticky',top:0,display:'flex',flexDirection:'column',gap:16}},
+        h(A.Card,{title:'Summary'}, h('dl',{className:'ax-dl',style:{gridTemplateColumns:'1fr auto'}}, h('dt',null,'Approver'),h('dd',null,'Ngô Thanh'), h('dt',null,'Route'),h('dd',null,'Manager only')),
+          h('div',{className:'ax-total',style:{marginTop:12}}, h('span',null,'Total'), h('b',null,A.formatVND(a[0]||0))),
+          h('div',{style:{display:'flex',flexDirection:'column',gap:8,marginTop:16}}, h(A.Button,{variant:'accent',block:true,icon:'send'},'Submit claim'), h(A.Button,{variant:'secondary',block:true},'Save draft'))),
+        h('div',{className:'ax-inline-alert ax-inline-alert-info'}, h(A.Icon,{name:'info',size:16}), h('span',null,'Claims over ',h('b',null,'10.000.000 ₫'),' also need a director.'))))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

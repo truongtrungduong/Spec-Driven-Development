@@ -1,0 +1,48 @@
+/* Northwind PMS – layout helpers ported from 03-ui-prototype/screens/_shared/proto.css (product frame only).
+   Every value is a design-system token (02-design-system/acme-expense-ds/tokens.css). Visual components come from the DS. */
+html, body, #root { height: 100%; margin: 0; }
+.pt-frame { height: 100vh; }
+.pt-frame .ax-shell { height: 100%; }
+.pt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; }
+.pt-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.pt-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.pt-row-center { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.pt-grow { flex: 1; }
+.pt-w-sm { width: calc(var(--space-16) * 3); }
+.pt-w-md { width: calc(var(--space-16) * 4); }
+.pt-w-lg { width: calc(var(--space-16) * 6); }
+.pt-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.pt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.pt-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-subtle); }
+.pt-center { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-app); padding: var(--space-8); box-sizing: border-box; }
+.pt-narrow { width: 100%; max-width: calc(var(--space-16) * 7); }
+.pt-muted { color: var(--text-secondary); }
+.pt-warn { color: var(--warning); display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 500; }
+.pt-danger { color: var(--danger); display: inline-flex; align-items: center; gap: var(--space-1); }
+.pt-link { color: var(--text-link); text-decoration: none; font-weight: 500; }
+.pt-h2 { margin: 0; font-size: var(--web-h2-size); line-height: var(--web-h2-line); font-weight: var(--web-h2-weight); color: var(--text-heading); }
+.pt-h3 { margin: 0; font-size: var(--web-h3-size); line-height: var(--web-h3-line); font-weight: var(--web-h3-weight); color: var(--text-heading); }
+.pt-small { font-size: var(--web-caption-size); line-height: var(--web-caption-line); }
+.pt-signout { color: var(--text-inverse-muted); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+/* Kanban board (SCR-11) */
+.pt-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.pt-col { background: var(--surface-sunken); border-radius: var(--radius-lg); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.pt-col-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--text-heading); }
+
+/* Side panel (task detail / form) */
+.pt-with-panel { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--space-16) * 7); gap: var(--space-6); align-items: start; }
+
+/* Timesheet and allocation grids */
+.pt-grid-input { width: calc(var(--space-16) * 1.25); margin-left: auto; }
+.pt-grid-input .ax-control { height: var(--control-sm); }
+.pt-total-row td { font-weight: 600; background: var(--surface-sunken); }
+.pt-over { color: var(--warning); font-weight: 600; }
+
+/* Budget / allocation warning (BRL-050, ASM-35) */
+.pt-progress-warn > i { background: var(--warning); }
+.pt-meter { display: flex; flex-direction: column; gap: var(--space-1); min-width: calc(var(--space-16) * 2); }
+.pt-nowrap { white-space: nowrap; }
+
+/* Toast stack (feedback) */
+.pt-toasts { position: fixed; right: var(--space-6); bottom: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); z-index: 1000; }

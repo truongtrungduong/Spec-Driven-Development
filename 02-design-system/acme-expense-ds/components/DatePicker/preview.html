@@ -1,0 +1,31 @@
+<!-- @dsCard group="Inputs" height=560 subtitle="dd/mm/yyyy · Monday-first calendar" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DatePicker — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function App(){
+  return h('div',{className:'ax-demo'},
+    Row(
+      h('div',{style:{width:300}}, Cell('Open (calendar popover)', h(A.DatePicker,{label:'Receipt date',required:true,defaultValue:'24/10/2026',today:'28/10/2026',max:'28/10/2026',open:true,inlineCalendar:true}))),
+      h('div',{style:{flex:1,minWidth:260,display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:16}},
+        Cell('Default', h(A.DatePicker,{label:'Receipt date',hint:'dd/mm/yyyy · not in the future'})),
+        Cell('Hover', h(A.DatePicker,{label:'Receipt date',defaultValue:'05/10/2026',state:'hover'})),
+        Cell('Focus', h(A.DatePicker,{label:'Receipt date',defaultValue:'05/10/2026',state:'focus'})),
+        Cell('Pressed', h(A.DatePicker,{label:'Receipt date',defaultValue:'05/10/2026',state:'pressed'})),
+        Cell('Disabled', h(A.DatePicker,{label:'Submitted on',defaultValue:'28/10/2026',disabled:true})),
+        Cell('Error', h(A.DatePicker,{label:'Receipt date',defaultValue:'30/11/2026',error:'Date can’t be in the future.'})),
+        Cell('Loading', h(A.DatePicker,{label:'Period end',defaultValue:'31/10/2026',loading:true})),
+        Cell('Mobile (opens native picker)', h(A.DatePicker,{platform:'mobile',label:'Receipt date',defaultValue:'24/10/2026'})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-19 Cost rates – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-19 | US-026 | API-013, API-055 -->
+<main data-screen="SCR-19" data-stories="US-026"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-19', title: 'Cost rates', roles: ['ADMIN', 'PMO'], defaultRole: 'ADMIN',
+  states: ['Default', 'Loading', 'Error', 'Validation error', 'Saved'],
+  spec: { stories: 'US-026 (Release 2)', rules: 'BRL-046, BRL-047', messages: 'MSG-013, MSG-029, MSG-053, MSG-056, MSG-060', apis: 'API-013, API-055',
+    notes: 'Rate input is a TextInput with suffix "USD/h": AmountInput is VND-only (ASM-37). Rates are never shown to other roles (PMO Manager shows the permission-denied view).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'ADMIN') return PT.denied(ctx, null, 'Hourly cost rates');
+    var ve = s === 'Validation error';
+    var rows = PD.rates.map(function (r) { return s === 'Saved' && r.name === 'Developer' ? Object.assign({}, r, { rate: 27, changedAt: '2026-12-10T09:30:00' }) : r; });
+    var body = h('div', { className: 'ax-page' },
+      s === 'Saved' ? h(A.Toast, { tone: 'success', title: 'Hourly cost rates saved.' }) : null,
+      h(A.DataTable, { caption: 'Hourly cost rates', rowKey: 'name', rows: rows, loading: s === 'Loading', error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {},
+        columns: [{ key: 'name', header: 'Job role' },
+          { key: 'rate', header: 'Hourly cost rate (USD)', render: function (r) {
+            var bad = ve && r.name === 'Designer', empty = ve && r.name === 'QA Engineer';
+            return h('div', { className: 'pt-w-sm' }, h(A.TextInput, { size: 'sm', 'aria-label': 'Hourly cost rate for ' + r.name, inputMode: 'decimal', suffix: 'USD/h', required: true,
+              defaultValue: bad ? '-5' : empty ? '' : String(r.rate), error: bad ? 'The hourly cost rate must be 0 or more.' : empty ? 'This field is required.' : undefined })); } },
+          { key: 'changedAt', header: 'Last changed', numeric: true, render: function (r) { return PT.dateTime(r.changedAt); } }] }),
+      h('div', { className: 'pt-row-center' }, h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState(ve ? 'Validation error' : 'Saved'); } }, 'Save')));
+    return PT.shell(ctx, 'rates', PT.topbar(ctx, 'Hourly cost rates'), body);
+  }
+});
+</script>
+</body>
+</html>

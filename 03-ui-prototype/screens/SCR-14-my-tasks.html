@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-14 My tasks – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-14 | US-017 | API-042, API-034 -->
+<main data-screen="SCR-14" data-stories="US-017"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+var MY = {
+  TM: [{ id: 't4x', project: 'NW-2026-001 Contoso Online Store Redesign', title: 'Fix cart rounding bug', status: 'IN_REVIEW', priority: 'URGENT', due: '2026-12-08', overdue: true },
+       { id: 't2', project: 'NW-2026-001 Contoso Online Store Redesign', title: 'Product listing API', status: 'IN_PROGRESS', priority: 'HIGH', due: '2026-12-18', overdue: false },
+       { id: 't3', project: 'NW-2026-001 Contoso Online Store Redesign', title: 'Checkout page', status: 'TO_DO', priority: 'MEDIUM', due: '2027-01-15', overdue: false },
+       { id: 't6', project: 'NW-2026-002 Fabrikam Booking App', title: 'Spike: payment provider', status: 'TO_DO', priority: 'LOW', due: null, overdue: false }],
+  PM: [{ id: 't5', project: 'NW-2026-001 Contoso Online Store Redesign', title: 'Weekly client call', status: 'IN_PROGRESS', priority: 'LOW', due: null, overdue: false },
+       { id: 't7', project: 'NW-2026-004 Fabrikam Intranet Refresh', title: 'Re-plan after hold', status: 'TO_DO', priority: 'HIGH', due: '2026-12-11', overdue: false }]
+};
+PT.mount({
+  screen: 'SCR-14', title: 'My tasks', roles: ['TM', 'PM', 'DIRECTOR'], defaultRole: 'TM',
+  states: ['Default', 'Selected', 'Loading', 'Empty', 'Error'],
+  spec: { stories: 'US-017 (side panel reuses US-014, US-015 – full view SCR-12)', rules: 'BRL-027', messages: 'MSG-051, MSG-053', apis: 'API-042, API-034',
+    notes: 'Status filter is a checkbox group (ASM-40). Tasks without a due date are listed last. Overdue rows carry a warning "Overdue" tag (ASM-35). Director: "My tasks" is not in the navigation (permission-denied view on direct address).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role === 'DIRECTOR') return PT.denied(ctx, null, 'My tasks');
+    var rows = s === 'Empty' ? [] : MY[ctx.role];
+    var sel = s === 'Selected' ? rows[1] || rows[0] : null;
+    var cols = [
+      { key: 'project', header: 'Project', sortable: true },
+      { key: 'title', header: 'Title', sortable: true, render: function (r) { return h('a', { className: 'pt-link', href: '#', onClick: function (e) { e.preventDefault(); ctx.setState('Selected'); } }, r.title); } },
+      { key: 'status', header: 'Status', sortable: true, render: function (r) { return PT.badge('task', r.status); } },
+      { key: 'priority', header: 'Priority', sortable: true, render: function (r) { return PT.priority(r.priority); } },
+      { key: 'due', header: 'Due date', sortable: true, numeric: true, sortValue: function (r) { return r.due || '9999'; },
+        render: function (r) { return r.due ? h('span', { className: 'pt-row-center' }, PT.date(r.due), r.overdue ? PT.warnTag('Overdue') : null) : '–'; } }];
+    var overdue = rows.filter(function (r) { return r.overdue; }).length;
+    var week = rows.filter(function (r) { return r.due && r.due >= '2026-12-07' && r.due <= '2026-12-13'; }).length;
+    var body = h('div', { className: 'ax-page' },
+      h('div', { className: 'pt-tiles' },
+        h(A.SummaryCard, { label: 'Overdue', value: String(overdue), icon: 'alert', loading: s === 'Loading' }),
+        h(A.SummaryCard, { label: 'Due this week', value: String(week), icon: 'calendar', loading: s === 'Loading' })),
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-md' }, h(A.Select, { label: 'Project', options: ['All my projects', 'NW-2026-001 Contoso Online Store Redesign', 'NW-2026-002 Fabrikam Booking App'], defaultValue: 'All my projects' })),
+        h('fieldset', { className: 'ax-fieldset' }, h('legend', { className: 'ax-field-label' }, 'Status'),
+          h('div', { className: 'pt-row-center' }, ['To Do', 'In Progress', 'In Review', 'Done'].map(function (x, i) { return h(A.Checkbox, { key: x, label: x, defaultChecked: i < 3 }); })))),
+      h('div', { className: sel ? 'pt-with-panel' : '' },
+        h(A.DataTable, { caption: 'My tasks', columns: cols, rowKey: 'id', rows: rows, loading: s === 'Loading', defaultSort: { key: 'due', dir: 'asc' },
+          error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {},
+          empty: h(A.EmptyState, { icon: 'check-circle', size: 'sm', title: 'No tasks are assigned to you.' }) }),
+        sel ? h(A.Card, { title: sel.title, subtitle: PT.badge('task', sel.status), actions: h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'x', 'aria-label': 'Close', onClick: function () { ctx.setState('Default'); } }) },
+          h('div', { className: 'pt-stack' },
+            h('dl', { className: 'ax-dl' }, h('dt', null, 'Project'), h('dd', null, sel.project), h('dt', null, 'Priority'), h('dd', null, PT.priority(sel.priority)),
+              h('dt', null, 'Due date'), h('dd', null, sel.due ? PT.date(sel.due) : '–')),
+            h('div', { className: 'pt-row-center' }, sel.status === 'TO_DO' ? h(A.Button, { size: 'sm' }, 'Start work') : sel.status === 'IN_PROGRESS' ? h(A.Button, { size: 'sm' }, 'Send to review') : null,
+              h('a', { className: 'pt-link pt-small', href: 'SCR-12-task-detail.html?role=' + ctx.role + '&task=t2' }, 'Open full task and comments')))) : null));
+    return PT.shell(ctx, 'my-tasks', PT.topbar(ctx, 'My tasks'), body);
+  }
+});
+</script>
+</body>
+</html>

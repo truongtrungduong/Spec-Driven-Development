@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-03 Users – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-03 | US-003 | API-005, API-006, API-013 -->
+<main data-screen="SCR-03" data-stories="US-003"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-03', title: 'Users', roles: ['ADMIN', 'PM'], defaultRole: 'ADMIN',
+  states: ['Default', 'Loading', 'Empty', 'Error', 'Create user', 'Validation error', 'Success'],
+  spec: { stories: 'US-003', rules: 'BRL-001, BRL-002, BRL-004, BRL-007', messages: 'MSG-005, MSG-009, MSG-010, MSG-013, MSG-014, MSG-020, MSG-029, MSG-053', apis: 'API-005, API-006, API-013',
+    notes: 'Role switch to Project Manager shows the permission-denied view (direct address).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'ADMIN') return PT.shell(ctx, null, PT.topbar(ctx, 'Users'),
+      h('div', { className: 'ax-page' }, h(A.EmptyState, { icon: 'alert', title: 'You do not have permission to do this.' })));
+    var cols = [
+      { key: 'fullName', header: 'Full name', sortable: true, render: function (r) { return h('a', { className: 'pt-link', href: 'SCR-04-user-detail.html?role=ADMIN' }, r.fullName); } },
+      { key: 'email', header: 'Email', sortable: true },
+      { key: 'jobRole', header: 'Job role', sortable: true },
+      { key: 'systemRole', header: 'System role', sortable: true },
+      { key: 'status', header: 'Status', sortable: true, render: function (r) { return h('span', { className: 'pt-row-center' }, PT.badge('record', r.status), r.locked ? PT.badge('record', 'LOCKED') : null); } }];
+    var modal = (s === 'Create user' || s === 'Validation error') ? h(A.Modal, { title: 'Create user', onClose: function () {},
+      footer: h(F, null, h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, null, 'Save')) },
+      h('div', { className: 'pt-stack' },
+        h(A.TextInput, { label: 'Full name', required: true, maxLength: 100, defaultValue: s === 'Validation error' ? '' : 'Lan Tran', error: s === 'Validation error' ? 'This field is required.' : undefined }),
+        h(A.TextInput, { label: 'Email', type: 'email', required: true, maxLength: 254, defaultValue: s === 'Validation error' ? 'dev@northwind.example' : 'lan.tran@northwind.example',
+          error: s === 'Validation error' ? 'This email is already used by another account.' : undefined }),
+        h(A.Select, { label: 'Job role', required: true, placeholder: 'Choose a job role', options: PD.jobRoles, defaultValue: 'Designer' }),
+        h(A.Select, { label: 'System role', required: true, options: PD.systemRoles, defaultValue: 'Team Member' }),
+        h(A.TextInput, { label: 'Temporary password', type: 'password', required: true, defaultValue: s === 'Validation error' ? 'short' : 'Welcome2027a',
+          error: s === 'Validation error' ? 'Password must have at least 10 characters, including at least one letter and one digit.' : undefined }))) : null;
+    var body = h('div', { className: 'ax-page' },
+      s === 'Success' ? h(A.Toast, { tone: 'success', title: 'User Lan Tran saved.' }) : null,
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-md' }, h(A.TextInput, { label: 'Search', icon: 'search', placeholder: 'Name or email' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'System role', options: ['All'].concat(PD.systemRoles), defaultValue: 'All' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'Status', options: ['All', 'Active', 'Inactive'], defaultValue: 'All' }))),
+      h(A.DataTable, { caption: 'Users', columns: cols, rowKey: 'id', rows: s === 'Empty' ? [] : PD.users, loading: s === 'Loading',
+        error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {},
+        defaultSort: { key: 'fullName', dir: 'asc' },
+        empty: h(A.EmptyState, { icon: 'search', size: 'sm', title: 'No users match the filters.', action: h(A.Button, { variant: 'tertiary' }, 'Clear filters') }),
+        footer: h('span', { className: 'ax-num' }, 'Page 1 of 1 · 20 rows per page') }),
+      modal);
+    return PT.shell(ctx, 'users', PT.topbar(ctx, 'Users', { actions: h(A.Button, { icon: 'plus' }, 'Create user') }), body);
+  }
+});
+</script>
+</body>
+</html>

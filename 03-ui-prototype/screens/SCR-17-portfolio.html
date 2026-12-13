@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-17 Portfolio – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-17 | US-021, US-027 | API-053 -->
+<main data-screen="SCR-17" data-stories="US-021,US-027"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-17', title: 'Portfolio', roles: ['DIRECTOR', 'PMO', 'PM'], defaultRole: 'DIRECTOR',
+  states: ['Default', 'Release 2 columns', 'Loading', 'Empty (filtered)', 'Error'],
+  spec: { stories: 'US-021; US-027 (Hours used / Cost used columns, Release 2)', rules: 'BRL-027, BRL-042, BRL-048, BRL-049, BRL-050', messages: 'MSG-029, MSG-052, MSG-053', apis: 'API-053',
+    notes: 'Status filter is a checkbox group (ASM-40). Overdue count > 0 and budget use ≥ 80 % use warning text and bar (ASM-35, BRL-050). Project Manager: permission-denied view.' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role === 'PM') return PT.denied(ctx, null, 'Portfolio');
+    var r2 = s === 'Release 2 columns', rows = s === 'Empty (filtered)' ? [] : PD.projects;
+    var cols = [
+      { key: 'code', header: 'Code', sortable: true, render: function (r) { return h('a', { className: 'pt-link ax-num pt-nowrap', href: 'SCR-08-project-detail.html?role=' + ctx.role + '&project=' + r.id }, r.code); } },
+      { key: 'name', header: 'Name', sortable: true }, { key: 'client', header: 'Client', sortable: true }, { key: 'pm', header: 'PM', sortable: true },
+      { key: 'status', header: 'Status', sortable: true, render: function (r) { return PT.badge('project', r.status); } },
+      { key: 'start', header: 'Start', sortable: true, numeric: true, render: function (r) { return PT.date(r.start); } },
+      { key: 'end', header: 'End', sortable: true, numeric: true, render: function (r) { return PT.date(r.end); } },
+      { key: 'progress', header: 'Progress', sortable: true, render: function (r) { return r.progress === null ? '–' : PT.progress(r.progress, false, r.progress + ' %'); } },
+      { key: 'overdue', header: 'Overdue tasks', sortable: true, align: 'right', render: function (r) { return r.overdue > 0 ? PT.warnTag(String(r.overdue)) : h('span', { className: 'ax-num' }, '0'); } }];
+    if (r2) cols = cols.concat([
+      { key: 'hu', header: 'Hours used', sortable: true, sortValue: function (r) { return r.approvedHours / r.budgetHours; }, render: function (r) { var v = Math.round(r.approvedHours / r.budgetHours * 100); return PT.progress(v, v >= 80, v + ' %'); } },
+      { key: 'cu', header: 'Cost used', sortable: true, sortValue: function (r) { return r.actualCost / r.budgetAmount; }, render: function (r) { var v = Math.round(r.actualCost / r.budgetAmount * 100); return PT.progress(v, v >= 80, v + ' %'); } }]);
+    var body = h('div', { className: 'ax-page' },
+      h('div', { className: 'pt-tiles' },
+        h(A.SummaryCard, { label: 'Active projects', value: '1', icon: 'check-circle', loading: s === 'Loading' }),
+        h(A.SummaryCard, { label: 'On Hold', value: '1', icon: 'hourglass', loading: s === 'Loading' }),
+        h(A.SummaryCard, { label: 'Pending Approval', value: '1', icon: 'clock', loading: s === 'Loading', onClick: ctx.role === 'DIRECTOR' ? function () { location.href = 'SCR-13-project-approvals.html?role=DIRECTOR'; } : undefined, interactive: ctx.role === 'DIRECTOR' }),
+        h(A.SummaryCard, { label: 'Overdue tasks', value: '1', icon: 'alert', loading: s === 'Loading' })),
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-md' }, h(A.TextInput, { label: 'Search', icon: 'search', placeholder: 'Code or name' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'PM', options: ['All', 'Peter PM'], defaultValue: 'All' })),
+        h('fieldset', { className: 'ax-fieldset' }, h('legend', { className: 'ax-field-label' }, 'Status'),
+          h('div', { className: 'pt-row-center' }, ['Draft', 'Pending Approval', 'Active', 'On Hold', 'Completed', 'Cancelled'].map(function (x, i) { return h(A.Checkbox, { key: x, label: x, defaultChecked: i < 5 }); })))),
+      h(A.DataTable, { caption: 'Portfolio', columns: cols, rowKey: 'id', rows: rows, loading: s === 'Loading', defaultSort: r2 ? { key: 'cu', dir: 'desc' } : { key: 'code', dir: 'desc' },
+        error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {},
+        empty: h(A.EmptyState, { icon: 'search', size: 'sm', title: 'No projects match the filters.' }), footer: h('span', { className: 'ax-num' }, 'Page 1 of 1 · 25 rows per page') }));
+    return PT.shell(ctx, 'portfolio', PT.topbar(ctx, 'Portfolio'), body);
+  }
+});
+</script>
+</body>
+</html>

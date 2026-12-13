@@ -1,0 +1,24 @@
+<!-- @dsCard group="Navigation" height=520 subtitle="web · expanded and collapsed" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SideNav — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+var NAV=[{key:'home',label:'Dashboard',icon:'home'},{key:'claims',label:'My claims',icon:'receipt'},{key:'approvals',label:'Approvals',icon:'inbox',count:12},{key:'reports',label:'Reports',icon:'chart'},{section:'Finance'},{key:'export',label:'Export & payment',icon:'export'},{key:'policy',label:'Policies',icon:'file'},{key:'settings',label:'Settings',icon:'sliders'}];
+
+var N2=NAV.map(function(n){ if(n.key==='reports') return Object.assign({},n,{state:'hover'}); if(n.key==='policy') return Object.assign({},n,{state:'focus'}); if(n.key==='settings') return Object.assign({},n,{disabled:true}); return n; });
+function App(){
+  return h('div',{className:'ax-demo'}, Row(
+    Cell('Expanded (desktop ≥1024) — active · hover (Reports) · focus (Policies) · disabled (Settings)', h('div',{style:{height:440,display:'flex'}}, h(A.SideNav,{items:N2,active:'approvals',footer:h('a',{href:'#',className:'ax-navitem'},h(A.Icon,{name:'logout',size:20}),h('span',{className:'ax-navitem-label'},'Sign out'))}))),
+    Cell('Collapsed (tablet 600–1023)', h('div',{style:{height:440,display:'flex'}}, h(A.SideNav,{items:NAV,active:'approvals',collapsed:true})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

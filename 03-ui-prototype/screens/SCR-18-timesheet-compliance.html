@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-18 Timesheet compliance – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-18 | US-022 | API-054 -->
+<main data-screen="SCR-18" data-stories="US-022"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-18', title: 'Timesheet compliance', roles: ['PMO', 'DIRECTOR'], defaultRole: 'PMO',
+  states: ['Default', 'Loading', 'Empty', 'Error'],
+  spec: { stories: 'US-022', rules: 'BRL-043, BRL-044', messages: 'MSG-029, MSG-053', apis: 'API-054',
+    notes: 'Default week = previous week (2026-W49). Target on-time rate 95 % (BO). Director: permission-denied view (PMO Manager only).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'PMO') return PT.denied(ctx, null, 'Timesheet compliance');
+    var rows = s === 'Empty' ? [] : PD.compliance;
+    var n = function (r) { return rows.filter(function (x) { return x.result === r; }).length; };
+    var pct = rows.length ? Math.round(n('ON_TIME') / rows.length * 100) : 0;
+    var body = h('div', { className: 'ax-page' },
+      h('div', { className: 'pt-row-center' }, h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-left', 'aria-label': 'Previous week' }),
+        h('span', { className: 'pt-h3 ax-num' }, '2026-W49 (30 Nov – 06 Dec 2026)'), h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-right', 'aria-label': 'Next week', disabled: true })),
+      h('div', { className: 'pt-tiles' },
+        h(A.SummaryCard, { label: 'On time', value: n('ON_TIME') + ' (' + pct + ' %)', meta: 'Target 95 %', icon: 'check-circle', loading: s === 'Loading' }),
+        h(A.SummaryCard, { label: 'Late', value: String(n('LATE')), icon: 'clock', loading: s === 'Loading' }),
+        h(A.SummaryCard, { label: 'Not submitted', value: String(n('NOT_SUBMITTED')), icon: 'x-circle', loading: s === 'Loading' })),
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'Result', options: ['All', 'On time', 'Late', 'Not submitted'], defaultValue: 'All' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'Job role', options: ['All'].concat(PD.jobRoles), defaultValue: 'All' }))),
+      h(A.DataTable, { caption: 'People', rowKey: 'person', rows: rows, loading: s === 'Loading', defaultSort: { key: 'person', dir: 'asc' },
+        error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {},
+        empty: h(A.EmptyState, { icon: 'users', size: 'sm', title: 'No people to report for this week.' }),
+        columns: [{ key: 'person', header: 'Person', sortable: true }, { key: 'jobRole', header: 'Job role', sortable: true }, { key: 'systemRole', header: 'System role', sortable: true },
+          { key: 'result', header: 'Result', sortable: true, render: function (r) { return PT.badge('compliance', r.result); } },
+          { key: 'submittedAt', header: 'Submitted on', sortable: true, numeric: true, render: function (r) { return r.submittedAt ? PT.dateTime(r.submittedAt) : '–'; } },
+          { key: 'hours', header: 'Hours', sortable: true, align: 'right', render: function (r) { return h('span', { className: 'ax-num' }, PT.hours(r.hours)); } }] }));
+    return PT.shell(ctx, 'compliance', PT.topbar(ctx, 'Timesheet compliance'), body);
+  }
+});
+</script>
+</body>
+</html>

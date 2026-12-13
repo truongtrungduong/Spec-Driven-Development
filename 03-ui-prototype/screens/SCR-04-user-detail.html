@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-04 User detail – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-04 | US-004 | API-007, API-008, API-009, API-010, API-011, API-012 -->
+<main data-screen="SCR-04" data-stories="US-004"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-04', title: 'User detail', roles: ['ADMIN', 'PM'], defaultRole: 'ADMIN',
+  states: ['Default', 'Locked', 'Inactive', 'Own account', 'Reset password', 'Deactivate confirm', 'Loading', 'Validation error', 'Error', 'Success'],
+  spec: { stories: 'US-004', rules: 'BRL-001, BRL-002, BRL-003, BRL-004, BRL-005, BRL-007, BRL-054', messages: 'MSG-010, MSG-011, MSG-012, MSG-013, MSG-014, MSG-009, MSG-029, MSG-053', apis: 'API-007, API-008, API-009, API-010, API-011, API-012',
+    notes: '"Own account": the Admin opens their own account – Deactivate is not offered (BRL-054).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'ADMIN') return PT.shell(ctx, null, PT.topbar(ctx, 'User detail'),
+      h('div', { className: 'ax-page' }, h(A.EmptyState, { icon: 'alert', title: 'You do not have permission to do this.' })));
+    var u = s === 'Own account' ? PD.users[0] : PD.users[5];
+    var locked = s === 'Locked', inactive = s === 'Inactive';
+    var actions = h(F, null,
+      h(A.Button, { variant: 'secondary', icon: 'refresh' }, 'Reset password'),
+      locked ? h(A.Button, { variant: 'secondary' }, 'Unlock') : null,
+      inactive ? h(A.Button, { variant: 'secondary' }, 'Activate') :
+        (s === 'Own account' ? null : h(A.Button, { variant: 'destructive' }, 'Deactivate')));
+    var body = h('div', { className: 'ax-page' },
+      s === 'Error' ? h('div', { className: 'ax-inline-alert ax-inline-alert-danger', role: 'alert' }, h(A.Icon, { name: 'alert', size: 16 }), h('span', null, 'Something went wrong. Try again.')) : null,
+      s === 'Success' ? h(A.Toast, { tone: 'success', title: 'User ' + u.fullName + ' saved.' }) : null,
+      h(A.Card, { title: u.fullName, loading: s === 'Loading',
+          actions: h('span', { className: 'pt-row-center' }, PT.badge('record', inactive ? 'INACTIVE' : 'ACTIVE', 'md'), locked ? PT.warnTag('Locked until ' + u.lockedUntil) : null),
+          footer: h('div', { className: 'pt-row-center' }, h('span', { className: 'pt-grow' }), h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, null, 'Save')) },
+        h('div', { className: 'ax-grid-2' },
+          h(A.TextInput, { label: 'Full name', required: true, maxLength: 100, defaultValue: s === 'Validation error' ? '' : u.fullName, error: s === 'Validation error' ? 'This field is required.' : undefined }),
+          h(A.TextInput, { label: 'Email', type: 'email', required: true, maxLength: 254, defaultValue: u.email, error: s === 'Validation error' ? 'This email is already used by another account.' : undefined }),
+          h(A.Select, { label: 'Job role', required: true, options: PD.jobRoles, defaultValue: u.jobRole }),
+          h(A.Select, { label: 'System role', required: true, options: PD.systemRoles, defaultValue: u.systemRole }))),
+      s === 'Reset password' ? h(A.Modal, { title: 'Reset password', size: 'sm', onClose: function () {},
+        footer: h(F, null, h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, null, 'Reset password')) },
+        h(A.TextInput, { label: 'New temporary password', type: 'password', required: true, hint: 'At least 10 characters, with a letter and a digit.' })) : null,
+      s === 'Deactivate confirm' ? h(A.Modal, { title: 'Deactivate ' + u.fullName + '?', size: 'sm', tone: 'danger', onClose: function () {},
+        footer: h(F, null, h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, { variant: 'destructive' }, 'Deactivate')) },
+        h('p', null, u.fullName + ' will not be able to sign in. The account is kept and can be activated again.')) : null);
+    return PT.shell(ctx, 'users', PT.topbar(ctx, u.fullName, { breadcrumbs: [{ label: 'Users', href: 'SCR-03-users.html?role=ADMIN' }, { label: u.fullName }], actions: actions }), body);
+  }
+});
+</script>
+</body>
+</html>

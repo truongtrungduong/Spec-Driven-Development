@@ -1,0 +1,29 @@
+<!-- @dsCard group="Layout and data" height=560 subtitle="static · interactive · summary" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Card — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function Claim(p){ return h(A.Card,Object.assign({title:'Client dinner — Vinamilk',subtitle:'CL-2026-0142 · 24/10/2026',actions:h(A.StatusBadge,{status:'pending-manager',size:'sm'}),interactive:true,compact:true},p), h('div',{style:{display:'flex',justifyContent:'space-between'}}, h('span',{style:{color:'var(--text-secondary)'}},'Meals & entertainment'), h('b',{className:'ax-num',style:{color:'var(--text-heading)'}},A.formatVND(2450000)))); }
+function App(){
+  return h('div',{className:'ax-demo'},
+    h('div',{className:'ax-demo-grid',style:{gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))'}},
+      Cell('Default', h(Claim)), Cell('Hover', h(Claim,{state:'hover'})), Cell('Focus', h(Claim,{state:'focus'})), Cell('Pressed', h(Claim,{state:'pressed'})),
+      Cell('Selected', h(Claim,{selected:true})), Cell('Disabled', h(Claim,{disabled:true})),
+      Cell('Loading', h(A.Card,{title:'Line items',loading:true,compact:true})), Cell('Error', h(A.Card,{title:'Line items',error:'Couldn’t load line items. Refresh to try again.',compact:true}))),
+    Row(Cell('Static card with footer (web, 24px padding)', h('div',{style:{width:420}}, h(A.Card,{title:'Totals',subtitle:'3 line items',footer:h(F,null,h(A.Button,{variant:'tertiary'},'Edit'),h(A.Button,null,'Submit claim'))},
+        h('dl',{className:'ax-dl'}, h('dt',null,'Subtotal'),h('dd',{className:'ax-num'},A.formatVND(4500000)), h('dt',null,'VAT (8%)'),h('dd',{className:'ax-num'},A.formatVND(360000))),
+        h('div',{className:'ax-total',style:{marginTop:12}}, h('span',null,'Total'), h('b',null,A.formatVND(4860000)))))),
+      Cell('Summary cards (see SummaryCard / Dashboard pattern)', h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,width:440}}, h(A.SummaryCard,{label:'Waiting for you',icon:'inbox',value:'12',meta:'3 older than 5 days'}), h(A.SummaryCard,{label:'Approved this month',icon:'check-circle',iconTone:'status-approved',value:A.formatVND(86400000),delta:'12%',trend:'up',meta:'vs September'}), h(A.SummaryCard,{label:'Loading',loading:true}), h(A.SummaryCard,{label:'Paid',icon:'banknote',value:'—',error:null,meta:'No data for this period'})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

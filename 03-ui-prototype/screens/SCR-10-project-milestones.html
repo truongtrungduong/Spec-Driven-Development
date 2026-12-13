@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-10 Project milestones – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-10 | US-012 | API-029, API-030, API-031 -->
+<main data-screen="SCR-10" data-stories="US-012"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+PT.mount({
+  screen: 'SCR-10', title: 'Project milestones', roles: ['PM', 'TM', 'DIRECTOR', 'PMO'], defaultRole: 'PM',
+  states: ['Default', 'Loading', 'Empty', 'Error', 'Add milestone', 'Validation error', 'Saved', 'Read-only'],
+  spec: { stories: 'US-012', rules: 'BRL-017, BRL-023, BRL-028', messages: 'MSG-013, MSG-020, MSG-033, MSG-053', apis: 'API-029, API-030, API-031',
+    notes: 'Due date is not limited by the project dates (ASM-16). Reopen is allowed (ASM-15). "Overdue" uses warning text and icon, not a status colour (ASM-35). Today is 10/12/2026.' },
+  render: function (ctx) {
+    var s = ctx.state, p = PT.projectById(s === 'Read-only' ? 'p3' : (PT.param('project') || 'p1'));
+    var canEdit = ctx.role === 'PM' && ['DRAFT', 'ACTIVE', 'ON_HOLD'].indexOf(p.status) >= 0 && s !== 'Read-only';
+    var data = PD.milestones.concat([{ id: 'm0', name: 'Discovery workshop done', dueDate: '2026-12-04', status: 'OPEN', tasks: 0, done: 0 }]);
+    if (s === 'Saved') data = data.concat([{ id: 'm3', name: 'Go-live', dueDate: '2027-03-26', status: 'OPEN', tasks: 0, done: 0 }]);
+    var today = '2026-12-10', close = function () { ctx.setState('Default'); };
+    var cols = [
+      { key: 'name', header: 'Name' },
+      { key: 'dueDate', header: 'Due date', sortable: true, numeric: true, render: function (r) {
+        return h('span', { className: 'pt-row-center' }, PT.date(r.dueDate), r.status === 'OPEN' && r.dueDate < today ? PT.warnTag('Overdue') : null); } },
+      { key: 'status', header: 'Status', render: function (r) { return PT.badge('milestone', r.status); } },
+      { key: 'tasks', header: 'Tasks', align: 'right', render: function (r) { return h('span', { className: 'ax-num' }, r.done + ' / ' + r.tasks + ' done'); } }];
+    var table = h(A.DataTable, { caption: 'Milestones', columns: cols, rowKey: 'id', rows: s === 'Empty' ? [] : data, loading: s === 'Loading',
+      error: s === 'Error' ? 'Something went wrong. Try again.' : undefined, onRetry: function () {}, defaultSort: { key: 'dueDate', dir: 'asc' },
+      empty: h(A.EmptyState, { icon: 'calendar', size: 'sm', title: 'No milestones yet.', action: canEdit ? h(A.Button, { icon: 'plus', onClick: function () { ctx.setState('Add milestone'); } }, 'Add milestone') : null }),
+      rowActions: canEdit ? function (r) { return [{ label: 'Edit', icon: 'pencil', onClick: function () { ctx.setState('Add milestone'); } },
+        r.status === 'OPEN' ? { label: 'Mark achieved', icon: 'check-circle', onClick: function () { ctx.setState('Saved'); } } : { label: 'Reopen', icon: 'refresh', onClick: function () { ctx.setState('Saved'); } }]; } : undefined });
+    var modal = (s === 'Add milestone' || s === 'Validation error') ? h(A.Modal, { title: 'Add milestone', size: 'sm', onClose: close,
+      footer: h(F, null, h(A.Button, { variant: 'secondary', onClick: close }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState(s === 'Add milestone' ? 'Saved' : 'Validation error'); } }, 'Save')) },
+      h('div', { className: 'pt-stack' },
+        h(A.TextInput, { label: 'Milestone name', required: true, maxLength: 100, defaultValue: s === 'Validation error' ? '' : 'Go-live', error: s === 'Validation error' ? 'This field is required.' : undefined }),
+        h(A.DatePicker, { label: 'Due date', required: true, defaultValue: s === 'Validation error' ? undefined : '26/03/2027', error: s === 'Validation error' ? 'This field is required.' : undefined }))) : null;
+    var body = h('div', { className: 'ax-page' },
+      PT.projectTabs(ctx, 'milestones'),
+      s === 'Saved' ? h(A.Toast, { tone: 'success', title: 'Milestone Go-live saved.' }) : null,
+      h('div', { className: 'pt-row' }, h('span', { className: 'pt-h3 pt-grow' }, 'Milestones'),
+        canEdit ? h(A.Button, { icon: 'plus', onClick: function () { ctx.setState('Add milestone'); } }, 'Add milestone') : null),
+      table, modal);
+    return PT.shell(ctx, 'projects', PT.projectHeader(ctx, p), body);
+  }
+});
+</script>
+</body>
+</html>

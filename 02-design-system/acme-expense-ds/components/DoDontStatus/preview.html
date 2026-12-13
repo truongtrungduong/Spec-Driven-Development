@@ -1,0 +1,28 @@
+<!-- @dsCard group="Guidelines" height=520 page subtitle="Do / don’t — status badges" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DoDontStatus — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function DD(ok,stage,text){ return h('div',{className:'ax-dd '+(ok?'ax-dd-do':'ax-dd-dont')}, h('div',{className:'ax-dd-stage'},stage), h('div',{className:'ax-dd-cap'}, h('b',null,h(A.Icon,{name:ok?'check-circle':'x-circle',size:16}),ok?'Do':'Don’t'), h('span',null,text))); }
+function Dot(c){ return h('span',{style:{width:12,height:12,borderRadius:999,background:'var(--status-'+c+')',display:'inline-block'}}); }
+function App(){
+  return h('div',{className:'ax-demo'}, h('div',{className:'ax-dodont'},
+    DD(true, h(F,null,h(A.StatusBadge,{status:'approved'}),h(A.StatusBadge,{status:'rejected'}),h(A.StatusBadge,{status:'pending-manager'})), 'Icon + label + colour, every time. Readable in greyscale and by screen readers.'),
+    DD(false, h(F,null,Dot('approved'),Dot('rejected'),Dot('pending-manager')), 'Colour dots alone. Approved and rejected look the same to 1 in 12 men.'),
+    DD(true, h(F,null,h(A.StatusBadge,{status:'pending-director'}),h(A.StatusBadge,{status:'paid'})), 'Use the exact 8 status names. The same status has the same colour on web, mobile, email and exports.'),
+    DD(false, h(F,null,h('span',{className:'ax-badge ax-badge-md ax-badge-approved'},'Done ✓'),h('span',{className:'ax-badge ax-badge-md ax-badge-submitted'},'Waiting')), 'Renamed statuses (“Done”, “Waiting”) or a status colour reused for something else.'),
+    DD(true, h('span',{style:{display:'inline-flex',gap:8,alignItems:'center'}}, h('b',{className:'ax-num'},'2.450.000 ₫'), h(A.StatusBadge,{status:'pending-manager',size:'sm'})), 'One badge per claim, next to its ID or amount. Badges are not buttons.'),
+    DD(false, h('button',{className:'ax-btn ax-btn-sm ax-btn-tertiary'},h(A.StatusBadge,{status:'approved',size:'sm'}),h(A.Icon,{name:'chevron-down',size:14})), 'Badges as dropdowns or filters. Use a Select or filter chips to change or filter status.')));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

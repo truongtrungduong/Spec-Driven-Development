@@ -1,0 +1,41 @@
+<!-- @dsCard group="Layout and data" height=720 subtitle="sortable · selectable · row actions · loading / empty / error" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DataTable — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+var ROWS=[
+ {id:'CL-2026-0142',emp:'Nguyễn Thu Hà',dept:'Sales HCMC',cat:'Meals & entertainment',date:'24/10/2026',ts:20261024,amount:2450000,status:'pending-manager'},
+ {id:'CL-2026-0139',emp:'Trần Minh Khoa',dept:'Engineering',cat:'Air travel',date:'21/10/2026',ts:20261021,amount:12750000,status:'pending-director'},
+ {id:'CL-2026-0131',emp:'Lê Hoàng Anh',dept:'Marketing',cat:'Taxi & ride-hailing',date:'18/10/2026',ts:20261018,amount:385000,status:'approved'},
+ {id:'CL-2026-0127',emp:'Phạm Quỳnh',dept:'Finance',cat:'Hotel',date:'15/10/2026',ts:20261015,amount:5000000,status:'rejected'},
+ {id:'CL-2026-0118',emp:'Võ Đức Long',dept:'Sales Hà Nội',cat:'Mobile & internet',date:'09/10/2026',ts:20261009,amount:450000,status:'paid'}];
+var COLS=[
+ {key:'id',header:'Claim',sortable:true,render:function(r){return h('div',null,h('div',{className:'ax-cell-title ax-num'},r.id),h('div',{className:'ax-cell-sub'},r.cat));}},
+ {key:'emp',header:'Employee',sortable:true,render:function(r){return h('div',null,h('div',null,r.emp),h('div',{className:'ax-cell-sub'},r.dept));}},
+ {key:'date',header:'Receipt date',sortable:true,numeric:true,sortValue:function(r){return r.ts;}},
+ {key:'amount',header:'Amount',sortable:true,align:'right',amount:true},
+ {key:'status',header:'Status',sortable:true,render:function(r){return h(A.StatusBadge,{status:r.status,size:'sm'});}}];
+function actions(r){ var pend=/pending/.test(r.status); return [
+ {label:'View',icon:'eye',inline:true},
+ {label:'Approve',icon:'check',inline:true,disabled:!pend},
+ {label:'Reject…',icon:'x',tone:'danger'},{label:'Request changes',icon:'pencil'},{separator:true},{label:'Download receipts',icon:'download'}]; }
+function App(){
+  return h('div',{className:'ax-demo'},
+    Cell('Default — click headers to sort; row hover on CL-2026-0139; menu open on CL-2026-0131', h(A.DataTable,{caption:'Claims waiting for approval',columns:COLS,rows:ROWS,rowActions:actions,selectable:true,defaultSelected:['CL-2026-0142'],defaultSort:{key:'date',dir:'desc'},hoverRow:'CL-2026-0139',openMenuRow:'CL-2026-0131',
+      footer:h(F,null,h('span',{className:'ax-num'},'1 selected · 5 of 48 claims'),h('div',{style:{display:'flex',gap:8}},h(A.Button,{variant:'secondary',size:'sm',icon:'chevron-left',label:'Previous page'}),h(A.Button,{variant:'secondary',size:'sm',icon:'chevron-right',label:'Next page'})))})),
+    h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:16}},h('div',{style:{minWidth:0}},Cell('Loading', h(A.DataTable,{columns:COLS.slice(0,3),rows:[],loading:true}))),
+        h('div',{style:{minWidth:0}},Cell('Empty', h(A.DataTable,{columns:COLS.slice(0,3),rows:[],empty:h(A.EmptyState,{size:'sm',icon:'check-circle',title:'You’re all caught up',message:'No claims are waiting for your approval.'})}))),
+        h('div',{style:{minWidth:0}},Cell('Error', h(A.DataTable,{columns:COLS.slice(0,3),rows:[],error:'The server didn’t respond. Your filters are kept.'})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

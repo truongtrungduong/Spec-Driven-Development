@@ -1,0 +1,36 @@
+<!-- @dsCard group="Patterns" height=640 page subtitle="Approve / reject with comment · web + mobile" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PatternApproveReject — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+var TABS=[{key:'home',label:'Home',icon:'home'},{key:'claims',label:'Claims',icon:'receipt'},{key:'new',label:'New',icon:'plus',cta:true},{key:'approvals',label:'Approvals',icon:'inbox'},{key:'me',label:'Profile',icon:'user'}];
+
+function Box(t,el){ return Cell(t, h('div',{style:{position:'relative',width:480,height:540,borderRadius:12,overflow:'hidden',background:'var(--bg-app)',border:'1px solid var(--border-subtle)'}}, el)); }
+function Rej(){ var s=React.useState(''), tried=React.useState(true);
+  return h(A.Modal,{contained:true,size:'sm',tone:'danger',title:'Reject claim CL-2026-0127?',onClose:function(){},footer:h(F,null,h(A.Button,{variant:'tertiary'},'Cancel'),h(A.Button,{variant:'destructive',icon:'x',onClick:function(){tried[1](true);}},'Reject claim'))},
+    h('p',{style:{margin:0,color:'var(--text-secondary)'}},'Phạm Quỳnh · Hotel · ',h('b',{className:'ax-num',style:{color:'var(--text-heading)'}},A.formatVND(5000000))),
+    h(A.Select,{label:'Reason',required:true,options:['Receipt missing or unreadable','Over policy limit','Not a business expense','Duplicate claim','Other'],defaultValue:'Over policy limit'}),
+    h(A.TextInput,{label:'Comment to employee',required:true,value:s[0],onChange:function(e){s[1](e.target.value);},error:tried[0]&&!s[0]?'Add a comment so Phạm Quỳnh knows what to fix.':null,hint:'Visible to the employee and in the claim history.'})); }
+function App(){
+  return h('div',{className:'ax-demo'}, Row(
+    Box('Web — approve (comment optional)', h(A.Modal,{contained:true,size:'sm',title:'Approve claim CL-2026-0142?',onClose:function(){},footer:h(F,null,h(A.Button,{variant:'tertiary'},'Cancel'),h(A.Button,{icon:'check'},'Approve claim'))},
+      h('p',{style:{margin:0,color:'var(--text-secondary)'}},'Nguyễn Thu Hà · Meals & entertainment · ',h('b',{className:'ax-num',style:{color:'var(--text-heading)'}},A.formatVND(2450000))),
+      h(A.TextInput,{label:'Comment',optional:true,placeholder:'Add a note for the employee'}),
+      h('div',{className:'ax-inline-alert ax-inline-alert-success'},h(A.Icon,{name:'check-circle',size:16}),h('span',null,'Within your approval limit. It goes straight to Finance.')))),
+    Box('Web — reject (comment required, error)', h(Rej)),
+    Cell('Mobile — decision bar → reject sheet', h('div',{className:'ax-phone',style:{height:540}}, h(A.AppBar,{title:'CL-2026-0127',back:true}),
+      h('div',{className:'ax-phone-body'}, h(A.Card,{platform:'mobile',title:'Phạm Quỳnh',subtitle:'Hotel · 15/10/2026',actions:h(A.StatusBadge,{status:'pending-manager',size:'sm'})}, h('div',{className:'ax-total'},h('span',null,'Total'),h('b',null,A.formatVND(5000000))))),
+      h(A.BottomSheet,{contained:true,title:'Reject claim',onClose:function(){},footer:h(F,null,h(A.Button,{platform:'mobile',variant:'destructive',block:true},'Reject claim'),h(A.Button,{platform:'mobile',variant:'tertiary',block:true},'Cancel'))},
+        h(A.TextInput,{platform:'mobile',label:'Comment to employee',required:true,defaultValue:'Hotel is above the 2.500.000 ₫ per night limit for HCMC.'}))))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

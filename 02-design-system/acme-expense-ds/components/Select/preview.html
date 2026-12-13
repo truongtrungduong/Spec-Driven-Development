@@ -1,0 +1,32 @@
+<!-- @dsCard group="Inputs" height=440 subtitle="native select · listbox styling" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Select — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+var CAT=[{value:'',label:'Choose a category',disabled:true},'Meals & entertainment','Taxi & ride-hailing','Air travel','Hotel','Mobile & internet','Office supplies'];
+var OPTS=['Meals & entertainment','Taxi & ride-hailing','Air travel','Hotel','Mobile & internet',{value:'Training',label:'Training (needs director)',disabled:true}];
+function App(){
+  return h('div',{className:'ax-demo'},
+    Row(h('div',{style:{width:280,minHeight:300}}, Cell('Open (listbox)', h(A.Select,{label:'Category',required:true,options:OPTS,defaultValue:'Taxi & ride-hailing',activeValue:'Air travel',open:true}))),
+      h('div',{style:{flex:1,minWidth:260,display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:16}},
+        Cell('Default', h(A.Select,{label:'Category',options:OPTS,placeholder:'Choose a category',defaultValue:''})),
+        Cell('Hover', h(A.Select,{label:'Category',options:OPTS,defaultValue:'Hotel',state:'hover'})),
+        Cell('Focus', h(A.Select,{label:'Category',options:OPTS,defaultValue:'Hotel',state:'focus'})),
+        Cell('Pressed', h(A.Select,{label:'Category',options:OPTS,defaultValue:'Hotel',state:'pressed'})),
+        Cell('Disabled', h(A.Select,{label:'Currency',options:['VND'],defaultValue:'VND',disabled:true,hint:'Claims are in VND only.'})),
+        Cell('Error', h(A.Select,{label:'Category',required:true,options:OPTS,placeholder:'Choose a category',defaultValue:'',error:'Choose a category.'})),
+        Cell('Loading options', h(A.Select,{label:'Project',options:[],placeholder:'Loading projects…',defaultValue:'',loading:true})),
+        Cell('Mobile', h(A.Select,{platform:'mobile',label:'Category',options:OPTS,defaultValue:'Air travel'})))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

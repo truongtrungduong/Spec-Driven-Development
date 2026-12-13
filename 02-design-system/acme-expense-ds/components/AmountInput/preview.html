@@ -1,0 +1,32 @@
+<!-- @dsCard group="Inputs" height=400 subtitle="VND · dot thousands · tabular figures" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>AmountInput — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+function Live(){ var s=React.useState(1250000), v=s[0], set=s[1];
+  return h(F,null, h(A.AmountInput,{label:'Amount',required:true,value:v,onChange:set,limit:5000000,hint:'Type digits only; dots are added for you.'}), h('p',{className:'ax-field-hint ax-num',style:{margin:'4px 0 0'}},'Stored value: ',String(v))); }
+function App(){
+  return h('div',{className:'ax-demo'},
+    h('div',{className:'ax-demo-grid'},
+      Cell('Default (try typing)', h(Live)),
+      Cell('Hover', h(A.AmountInput,{label:'Amount',defaultValue:350000,state:'hover'})),
+      Cell('Focus', h(A.AmountInput,{label:'Amount',defaultValue:350000,state:'focus'})),
+      Cell('Pressed', h(A.AmountInput,{label:'Amount',defaultValue:350000,state:'pressed'})),
+      Cell('Disabled (from receipt OCR)', h(A.AmountInput,{label:'Amount',defaultValue:5000000,disabled:true})),
+      Cell('Error', h(A.AmountInput,{label:'Amount',required:true,defaultValue:0,error:'Enter an amount above 0 ₫.'})),
+      Cell('Over policy limit (warning hint)', h(A.AmountInput,{label:'Amount',defaultValue:7500000,limit:5000000})),
+      Cell('Loading (reading receipt)', h(A.AmountInput,{label:'Amount',loading:true,placeholder:'Reading…'}))),
+    Cell('Mobile', h('div',{style:{width:343}}, h(A.AmountInput,{platform:'mobile',label:'Amount',defaultValue:12750000}))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

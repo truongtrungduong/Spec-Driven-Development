@@ -1,0 +1,25 @@
+<!-- @dsCard group="Status and feedback" height=300 subtitle="8 claim statuses · icon + label, never colour alone" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>StatusBadge — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+var K=['draft','submitted','pending-manager','pending-director','approved','rejected','exported','paid'];
+function App(){
+  return h('div',{className:'ax-demo'},
+    Sect('Medium (default) — tables, cards, detail headers', Row.apply(null,K.map(function(k){return h(A.StatusBadge,{key:k,status:k});}))),
+    Sect('Small — dense tables, mobile list rows', Row.apply(null,K.map(function(k){return h(A.StatusBadge,{key:k,status:k,size:'sm'});}))),
+    Sect('Large — claim detail header', Row(h(A.StatusBadge,{status:'pending-director',size:'lg'}),h(A.StatusBadge,{status:'paid',size:'lg'}))),
+    Sect('Token mapping (color.status.*)', h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4, minmax(0,1fr))',gap:8,fontSize:12,lineHeight:'16px'}}, K.map(function(k){ return h('div',{key:k,style:{display:'flex',gap:8,alignItems:'center'}}, h('span',{style:{width:16,height:16,borderRadius:4,background:'var(--status-'+k+')',flex:'none'}}), h('code',null,'status-'+k)); }))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

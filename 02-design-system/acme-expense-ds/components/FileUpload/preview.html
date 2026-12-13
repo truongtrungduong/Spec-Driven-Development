@@ -1,0 +1,32 @@
+<!-- @dsCard group="Inputs" height=640 subtitle="web dropzone · mobile camera + file" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>FileUpload — preview</title></head>
+<body>
+<div id="root"></div>
+<script>
+var A = window.AcmeDS, h = React.createElement, F = React.Fragment;
+function Cap(t){ return h('p',{className:'ax-demo-cap'},t); }
+function Cell(t, el){ return h('div',{className:'ax-demo-cell'}, Cap(t), el); }
+function Row(){ return h.apply(null,['div',{className:'ax-demo-row'}].concat([].slice.call(arguments))); }
+function Sect(t){ var k=[].slice.call(arguments,1); return h.apply(null,['div',{className:'ax-demo-cell'},Cap(t)].concat(k)); }
+
+var FILES=[{name:'grab-receipt-24-10.jpg',size:412000,status:'done'},{name:'hotel-invoice-saigon.pdf',size:1830000,status:'uploading',progress:62},{name:'IMG_2291.HEIC',status:'error',error:'HEIC isn’t supported. Use JPG, PNG or PDF.'}];
+function App(){
+  return h('div',{className:'ax-demo'},
+    h('div',{className:'ax-demo-grid',style:{gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))'}},
+      Cell('Default', h(A.FileUpload,{required:true})),
+      Cell('Hover', h(A.FileUpload,{state:'hover'})),
+      Cell('Focus', h(A.FileUpload,{state:'focus'})),
+      Cell('Pressed / drag-over', h(A.FileUpload,{state:'dragover'})),
+      Cell('Disabled (claim submitted)', h(A.FileUpload,{disabled:true})),
+      Cell('Error', h(A.FileUpload,{required:true,error:'Attach at least one receipt.'})),
+      Cell('Loading (OCR)', h(A.FileUpload,{loading:true}))),
+    Row(Cell('Web — with files (uploaded, uploading, failed)', h('div',{style:{width:420}}, h(A.FileUpload,{files:FILES}))),
+        Cell('Mobile — camera first', h('div',{className:'ax-phone'}, h('div',{className:'ax-phone-body'}, h(A.FileUpload,{platform:'mobile',required:true,files:FILES.slice(0,2)})))),
+        Cell('Mobile — error', h('div',{className:'ax-phone'}, h('div',{className:'ax-phone-body'}, h(A.FileUpload,{platform:'mobile',required:true,error:'Add a photo of the receipt.'}))))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

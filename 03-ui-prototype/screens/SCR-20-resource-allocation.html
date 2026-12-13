@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SCR-20 Resource allocation – Northwind PMS prototype</title>
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/tokens.css">
+<link rel="stylesheet" href="../../02-design-system/acme-expense-ds/components/bundle.css">
+<link rel="stylesheet" href="_shared/proto.css">
+</head>
+<body>
+<!-- Implements: SCR-20 | US-029 | API-057, API-058 -->
+<main data-screen="SCR-20" data-stories="US-029"></main>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/lib/react-dom.production.min.js"></script>
+<script src="../../02-design-system/acme-expense-ds/components/bundle.js"></script>
+<script src="_shared/proto.js"></script>
+<script src="_shared/data.js"></script>
+<script>
+var A = PT.A, h = PT.h, F = React.Fragment;
+var WEEKS = PD.allocWeeks.concat(['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25']);
+PT.mount({
+  screen: 'SCR-20', title: 'Resource allocation', roles: ['PMO', 'PM'], defaultRole: 'PMO',
+  states: ['Default', 'Loading', 'Empty', 'Error', 'Validation error', 'Saved', 'Warning'],
+  spec: { stories: 'US-029 (Release 2)', rules: 'BRL-051, BRL-052', messages: 'MSG-029, MSG-053, MSG-057, MSG-058, MSG-072', apis: 'API-057, API-058',
+    notes: 'Grid = DS DataTable with small TextInput cells; person rows show weekly totals, project sub-rows hold the cells (screen-inventory.md). Totals above 100 % use warning text and icon (ASM-35). Project Manager: permission-denied view (PMs use SCR-21).' },
+  render: function (ctx) {
+    var s = ctx.state;
+    if (ctx.role !== 'PMO') return PT.denied(ctx, null, 'Resource allocation');
+    var data = PD.allocations.map(function (p) { return { person: p.person, jobRole: p.jobRole, rows: p.rows.map(function (r) {
+      var cells = r.cells.concat([null, null, null, null]);
+      if (s === 'Empty') cells = cells.map(function () { return null; });
+      if (s === 'Warning' && p.person === 'Tina Developer' && r.project === 'NW-2026-002') cells[0] = 40;
+      return { project: r.project, cells: cells }; }) }; });
+    var flat = [];
+    data.forEach(function (p) {
+      flat.push({ id: p.person, person: p, kind: 'person' });
+      p.rows.forEach(function (r) { flat.push({ id: p.person + r.project, kind: 'sub', person: p, row: r }); });
+      flat.push({ id: p.person + '+', kind: 'add', person: p });
+    });
+    var cols = [{ key: 'who', header: 'Person / project', render: function (x) {
+      if (x.kind === 'person') return h('div', null, h('div', { className: 'ax-cell-title' }, x.person.person), h('div', { className: 'ax-cell-sub' }, x.person.jobRole));
+      if (x.kind === 'add') return h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'plus' }, 'Add project');
+      return h('span', { className: 'ax-num pt-small' }, x.row.project); } }]
+      .concat(WEEKS.map(function (w, i) { return { key: 'w' + i, header: PT.date(w).slice(0, 5), align: 'right', render: function (x) {
+        if (x.kind === 'add') return null;
+        if (x.kind === 'person') {
+          var t = x.person.rows.reduce(function (a, r) { return a + (r.cells[i] || 0); }, 0);
+          return t > 100 ? PT.warnTag(t + ' %') : h('b', { className: 'ax-num' }, t + ' %'); }
+        var bad = s === 'Validation error' && x.person.person === 'Quinn QA' && i === 2;
+        return h('div', { className: 'pt-grid-input' }, h(A.TextInput, { size: 'sm', inputMode: 'numeric', 'aria-label': x.person.person + ' ' + x.row.project + ' week ' + PT.date(w),
+          defaultValue: bad ? '120' : x.row.cells[i] === null ? '' : String(x.row.cells[i]), error: bad ? 'Enter a whole number from 1 to 100.' : undefined })); } }; }));
+    var body = h('div', { className: 'ax-page' },
+      s === 'Saved' ? h(A.Toast, { tone: 'success', title: 'Allocations saved.' }) : null,
+      s === 'Warning' ? h(A.Toast, { tone: 'warning', title: 'Saved. Tina Developer is allocated 120 % in week 2026-W50, which is above 100 %.' }) : null,
+      h('div', { className: 'pt-row-center' }, h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-left', 'aria-label': 'Earlier weeks' }),
+        h('span', { className: 'pt-h3 ax-num' }, '07/12/2026 – 31/01/2027 (8 weeks)'), h(A.Button, { size: 'sm', variant: 'tertiary', icon: 'chevron-right', 'aria-label': 'Later weeks' })),
+      h('div', { className: 'pt-row' },
+        h('div', { className: 'pt-w-md' }, h(A.TextInput, { label: 'Search', icon: 'search', placeholder: 'Person' })),
+        h('div', { className: 'pt-w-sm' }, h(A.Select, { label: 'Job role', options: ['All'].concat(PD.jobRoles), defaultValue: 'All' }))),
+      s === 'Error' ? PT.alert('danger', 'alert', 'Something went wrong. Try again.') : null,
+      h(A.DataTable, { caption: 'Allocation % per week', rowKey: 'id', rows: flat, columns: cols, density: 'compact', loading: s === 'Loading' }),
+      h('div', { className: 'pt-row-center' }, h(A.Button, { variant: 'secondary' }, 'Cancel'), h(A.Button, { onClick: function () { ctx.setState(s === 'Validation error' ? 'Validation error' : 'Saved'); } }, 'Save')));
+    return PT.shell(ctx, 'allocation', PT.topbar(ctx, 'Resource allocation'), body);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,3851 @@
+# Northwind PMS – OpenAPI 3.0 contract (SDD Step 5)
+# Implements: US-001…US-022, US-026, US-027, US-029…US-031 (US-023, US-024, US-025, US-028 are internal: emails, jobs, audit)
+# Generated from the endpoint catalogue in api-design.md; edit both together.
+openapi: "3.0.3"
+info:
+  title: "Northwind PMS API"
+  version: "0.1.0"
+  description: "Contract-first API of the Northwind Project Management System (SDD Step 5). Source of truth for Swagger at /api/docs. Every operation carries x-spec-id (API-xxx) and x-stories (US-xxx). Error model: ADR-003. Pagination: ADR-004. Authentication: ADR-002."
+servers:
+  - url: "http://localhost:3000/api/v1"
+    description: "Local development"
+security:
+  - bearerAuth: []
+tags:
+  - name: "EP-01 User access"
+  - name: "EP-02 Clients"
+  - name: "EP-03 Projects"
+  - name: "EP-04 Milestones and tasks"
+  - name: "EP-05 Timesheets"
+  - name: "EP-06 Portfolio and reporting"
+  - name: "EP-09 Budget control"
+  - name: "EP-10 Resource allocation"
+  - name: "EP-11 Client status report"
+paths:
+  "/auth/login":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Sign in"
+      description: "Roles: Public. Rules: BRL-003, BRL-005, BRL-046 (SIGN_IN, SIGN_IN_FAILED); MSG-001, MSG-002, MSG-003."
+      operationId: "login"
+      x-spec-id: "API-001"
+      x-stories:
+        - "US-001"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/LoginResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "423":
+          "$ref": "#/components/responses/Locked"
+      security: []
+  "/auth/logout":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Sign out (invalidates the token)"
+      description: "Roles: Any signed-in user. Rules: ADR-002."
+      operationId: "logout"
+      x-spec-id: "API-002"
+      x-stories:
+        - "US-001"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+  "/auth/me":
+    get:
+      tags:
+        - "EP-01 User access"
+      summary: "Current user"
+      description: "Roles: Any signed-in user. Rules: BRL-006, BRL-007."
+      operationId: "getCurrentUser"
+      x-spec-id: "API-003"
+      x-stories:
+        - "US-001"
+        - "US-002"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CurrentUser"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+  "/auth/change-password":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Change own password"
+      description: "Roles: Any signed-in user. Rules: BRL-004, BRL-007; MSG-005, MSG-073."
+      operationId: "changePassword"
+      x-spec-id: "API-004"
+      x-stories:
+        - "US-002"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: "No content"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/users":
+    get:
+      tags:
+        - "EP-01 User access"
+      summary: "List user accounts"
+      description: "Roles: Admin."
+      operationId: "listUsers"
+      x-spec-id: "API-005"
+      x-stories:
+        - "US-003"
+      parameters:
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "systemRole"
+          in: "query"
+          schema:
+            "$ref": "#/components/schemas/SystemRole"
+        - name: "status"
+          in: "query"
+          schema:
+            "$ref": "#/components/schemas/RecordStatus"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: fullName, email, jobRole, systemRole, status. Default: fullName"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UserPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Create user account"
+      description: "Roles: Admin. Rules: BRL-001, BRL-002, BRL-004, BRL-007; MSG-009, MSG-010."
+      operationId: "createUser"
+      x-spec-id: "API-006"
+      x-stories:
+        - "US-003"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/UserCreate"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/users/{userId}":
+    get:
+      tags:
+        - "EP-01 User access"
+      summary: "Get user account"
+      description: "Roles: Admin."
+      operationId: "getUser"
+      x-spec-id: "API-007"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    patch:
+      tags:
+        - "EP-01 User access"
+      summary: "Edit user account"
+      description: "Roles: Admin. Rules: BRL-001, BRL-002."
+      operationId: "updateUser"
+      x-spec-id: "API-008"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/users/{userId}/deactivate":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Deactivate user account"
+      description: "Roles: Admin. Rules: BRL-003, BRL-054."
+      operationId: "deactivateUser"
+      x-spec-id: "API-009"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/users/{userId}/activate":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Activate user account"
+      description: "Roles: Admin."
+      operationId: "activateUser"
+      x-spec-id: "API-010"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/users/{userId}/unlock":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Unlock user account"
+      description: "Roles: Admin. Rules: BRL-005; MSG-012."
+      operationId: "unlockUser"
+      x-spec-id: "API-011"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/User"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/users/{userId}/reset-password":
+    post:
+      tags:
+        - "EP-01 User access"
+      summary: "Reset password to a temporary password"
+      description: "Roles: Admin. Rules: BRL-004, BRL-007; MSG-011."
+      operationId: "resetUserPassword"
+      x-spec-id: "API-012"
+      x-stories:
+        - "US-004"
+      parameters:
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "204":
+          description: "No content"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/job-roles":
+    get:
+      tags:
+        - "EP-01 User access"
+      summary: "List job roles (rates only for the Admin)"
+      description: "Roles: Admin. Rules: BRL-047."
+      operationId: "listJobRoles"
+      x-spec-id: "API-013"
+      x-stories:
+        - "US-003"
+        - "US-026"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/JobRoleList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/clients":
+    get:
+      tags:
+        - "EP-02 Clients"
+      summary: "List clients"
+      description: "Roles: Admin (all); Project Manager (Active only, for the project form). Rules: BRL-010."
+      operationId: "listClients"
+      x-spec-id: "API-014"
+      x-stories:
+        - "US-005"
+        - "US-006"
+      parameters:
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "status"
+          in: "query"
+          schema:
+            "$ref": "#/components/schemas/RecordStatus"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: name, projectCount, status. Default: name"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ClientPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+        - "EP-02 Clients"
+      summary: "Create client"
+      description: "Roles: Admin."
+      operationId: "createClient"
+      x-spec-id: "API-015"
+      x-stories:
+        - "US-005"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ClientInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Client"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/clients/{clientId}":
+    get:
+      tags:
+        - "EP-02 Clients"
+      summary: "Get client"
+      description: "Roles: Admin."
+      operationId: "getClient"
+      x-spec-id: "API-016"
+      x-stories:
+        - "US-005"
+      parameters:
+        - name: "clientId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Client"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    patch:
+      tags:
+        - "EP-02 Clients"
+      summary: "Edit, activate or deactivate client"
+      description: "Roles: Admin. Rules: BRL-009, BRL-010; MSG-070, MSG-071."
+      operationId: "updateClient"
+      x-spec-id: "API-017"
+      x-stories:
+        - "US-005"
+      parameters:
+        - name: "clientId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ClientInput"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Client"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    delete:
+      tags:
+        - "EP-02 Clients"
+      summary: "Delete client without projects"
+      description: "Roles: Admin. Rules: BRL-009; MSG-016."
+      operationId: "deleteClient"
+      x-spec-id: "API-018"
+      x-stories:
+        - "US-005"
+      parameters:
+        - name: "clientId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects":
+    get:
+      tags:
+        - "EP-03 Projects"
+      summary: "List projects in the user's data scope"
+      description: "Roles: Director, PMO Manager (all); Project Manager, Team Member (member). Rules: BRL-008, BRL-042."
+      operationId: "listProjects"
+      x-spec-id: "API-019"
+      x-stories:
+        - "US-010"
+        - "US-008"
+      parameters:
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "status"
+          in: "query"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/components/schemas/ProjectStatus"
+          description: "Repeatable; default DRAFT, PENDING_APPROVAL, ACTIVE, ON_HOLD"
+        - name: "pmId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: code, name, client, pm, status, endDate, submittedAt. Default: name"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ProjectPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+    post:
+      tags:
+        - "EP-03 Projects"
+      summary: "Create project (Draft)"
+      description: "Roles: Project Manager. Rules: BRL-010…BRL-014, BRL-019, BRL-021; MSG-019."
+      operationId: "createProject"
+      x-spec-id: "API-020"
+      x-stories:
+        - "US-006"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Project"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/projects/{projectId}":
+    get:
+      tags:
+        - "EP-03 Projects"
+      summary: "Get project detail"
+      description: "Roles: Director, PMO Manager; members. Rules: BRL-008, DT-03."
+      operationId: "getProject"
+      x-spec-id: "API-021"
+      x-stories:
+        - "US-010"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Project"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    patch:
+      tags:
+        - "EP-03 Projects"
+      summary: "Edit project details"
+      description: "Roles: Project Manager (PM-own; Draft, Active, On Hold). Rules: BRL-012…BRL-014, BRL-017; MSG-028."
+      operationId: "updateProject"
+      x-spec-id: "API-022"
+      x-stories:
+        - "US-006"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ProjectInput"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Project"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/projects/{projectId}/transitions":
+    post:
+      tags:
+        - "EP-03 Projects"
+      summary: "Change project status (WF-01)"
+      description: "Roles: PM: SUBMIT, HOLD, RESUME, COMPLETE (PM-own); Director: APPROVE, REJECT, CANCEL. Rules: BRL-015, BRL-016, BRL-019, BRL-046, DT-03; emails US-023; MSG-025."
+      operationId: "transitionProject"
+      x-spec-id: "API-023"
+      x-stories:
+        - "US-007"
+        - "US-008"
+        - "US-009"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ProjectTransition"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Project"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects/{projectId}/status-history":
+    get:
+      tags:
+        - "EP-03 Projects"
+      summary: "Project status history"
+      description: "Roles: Director, PMO Manager; members. Rules: BRL-019."
+      operationId: "listProjectStatusHistory"
+      x-spec-id: "API-024"
+      x-stories:
+        - "US-010"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/StatusChangeList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/projects/{projectId}/members":
+    get:
+      tags:
+        - "EP-03 Projects"
+      summary: "List current members"
+      description: "Roles: Director, PMO Manager; members."
+      operationId: "listProjectMembers"
+      x-spec-id: "API-025"
+      x-stories:
+        - "US-011"
+        - "US-010"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/MemberList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    post:
+      tags:
+        - "EP-03 Projects"
+      summary: "Add members"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-020; MSG-030."
+      operationId: "addProjectMembers"
+      x-spec-id: "API-027"
+      x-stories:
+        - "US-011"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/MemberAdd"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/MemberList"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects/{projectId}/member-candidates":
+    get:
+      tags:
+        - "EP-03 Projects"
+      summary: "Users who can be added as members"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-020."
+      operationId: "listMemberCandidates"
+      x-spec-id: "API-026"
+      x-stories:
+        - "US-011"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/MemberList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/projects/{projectId}/members/{userId}":
+    delete:
+      tags:
+        - "EP-03 Projects"
+      summary: "Remove member"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-021, BRL-022; MSG-031, MSG-032."
+      operationId: "removeProjectMember"
+      x-spec-id: "API-028"
+      x-stories:
+        - "US-011"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects/{projectId}/milestones":
+    get:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "List milestones"
+      description: "Roles: Director, PMO Manager; members."
+      operationId: "listMilestones"
+      x-spec-id: "API-029"
+      x-stories:
+        - "US-012"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/MilestoneList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    post:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Create milestone"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-023, BRL-028."
+      operationId: "createMilestone"
+      x-spec-id: "API-030"
+      x-stories:
+        - "US-012"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/MilestoneInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Milestone"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/milestones/{milestoneId}":
+    patch:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Edit, achieve or reopen milestone"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-023."
+      operationId: "updateMilestone"
+      x-spec-id: "API-031"
+      x-stories:
+        - "US-012"
+      parameters:
+        - name: "milestoneId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/MilestoneUpdate"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Milestone"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects/{projectId}/tasks":
+    get:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "List tasks of a project (board)"
+      description: "Roles: Director, PMO Manager; members. Rules: BRL-027."
+      operationId: "listProjectTasks"
+      x-spec-id: "API-032"
+      x-stories:
+        - "US-014"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "assigneeId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "milestoneId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "priority"
+          in: "query"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/components/schemas/TaskPriority"
+        - name: "overdueOnly"
+          in: "query"
+          schema:
+            type: "boolean"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: title, assignee, milestone, priority, status, estimateHours, dueDate. Default: dueDate"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 100
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TaskPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    post:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Create task"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-024, BRL-025, BRL-028; email US-023; MSG-035, MSG-041."
+      operationId: "createTask"
+      x-spec-id: "API-033"
+      x-stories:
+        - "US-013"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Task"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/tasks/{taskId}":
+    get:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Get task"
+      description: "Roles: Director, PMO Manager; members."
+      operationId: "getTask"
+      x-spec-id: "API-034"
+      x-stories:
+        - "US-013"
+        - "US-014"
+        - "US-015"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Task"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    patch:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Edit task details"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-024, BRL-028."
+      operationId: "updateTask"
+      x-spec-id: "API-035"
+      x-stories:
+        - "US-013"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TaskInput"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Task"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+    delete:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Delete task without logged hours"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-017, BRL-029; MSG-038."
+      operationId: "deleteTask"
+      x-spec-id: "API-037"
+      x-stories:
+        - "US-016"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/tasks/{taskId}/status":
+    put:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Change task status (WF-02)"
+      description: "Roles: Assignee (To Do → In Progress → In Review); Project Manager (any). Rules: BRL-017, BRL-026."
+      operationId: "changeTaskStatus"
+      x-spec-id: "API-036"
+      x-stories:
+        - "US-014"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TaskStatusChange"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Task"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/tasks/{taskId}/comments":
+    get:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "List comments"
+      description: "Roles: Director, PMO Manager; members."
+      operationId: "listComments"
+      x-spec-id: "API-038"
+      x-stories:
+        - "US-015"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/CommentList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    post:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Add comment"
+      description: "Roles: Current project members. Rules: BRL-017, BRL-030."
+      operationId: "addComment"
+      x-spec-id: "API-039"
+      x-stories:
+        - "US-015"
+      parameters:
+        - name: "taskId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/comments/{commentId}":
+    patch:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Edit own comment"
+      description: "Roles: Author. Rules: BRL-030."
+      operationId: "updateComment"
+      x-spec-id: "API-040"
+      x-stories:
+        - "US-015"
+      parameters:
+        - name: "commentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CommentInput"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    delete:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "Delete own comment"
+      description: "Roles: Author. Rules: BRL-030."
+      operationId: "deleteComment"
+      x-spec-id: "API-041"
+      x-stories:
+        - "US-015"
+      parameters:
+        - name: "commentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/me/tasks":
+    get:
+      tags:
+        - "EP-04 Milestones and tasks"
+      summary: "My assigned tasks"
+      description: "Roles: Project Manager, Team Member. Rules: BRL-027."
+      operationId: "listMyTasks"
+      x-spec-id: "API-042"
+      x-stories:
+        - "US-017"
+      parameters:
+        - name: "projectId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "status"
+          in: "query"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/components/schemas/TaskStatus"
+          description: "Repeatable; default TO_DO, IN_PROGRESS, IN_REVIEW"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: project, title, status, priority, dueDate. Default: dueDate"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TaskPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/me/timesheets/{week}":
+    get:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Get my timesheet week (grid, blocks, status)"
+      description: "Roles: Project Manager, Team Member. Rules: BRL-031, BRL-032, BRL-036, BRL-040."
+      operationId: "getMyTimesheet"
+      x-spec-id: "API-043"
+      x-stories:
+        - "US-018"
+        - "US-019"
+      parameters:
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TimesheetWeek"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/me/timesheets/{week}/entries":
+    put:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Save hours of my week"
+      description: "Roles: Project Manager, Team Member. Rules: BRL-033, BRL-034, BRL-035, BRL-037, BRL-055, BRL-056; MSG-041, MSG-042, MSG-043, MSG-044."
+      operationId: "saveMyTimesheetEntries"
+      x-spec-id: "API-044"
+      x-stories:
+        - "US-018"
+      parameters:
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TimesheetSave"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TimesheetWeek"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/me/timesheets/{week}/loggable-tasks":
+    get:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Tasks I can add as rows"
+      description: "Roles: Project Manager, Team Member. Rules: BRL-035, BRL-056."
+      operationId: "listLoggableTasks"
+      x-spec-id: "API-045"
+      x-stories:
+        - "US-018"
+      parameters:
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/LoggableTaskList"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/me/timesheets/{week}/submit":
+    post:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Submit my week"
+      description: "Roles: Project Manager, Team Member. Rules: BRL-036, BRL-040; email US-023."
+      operationId: "submitMyTimesheet"
+      x-spec-id: "API-046"
+      x-stories:
+        - "US-019"
+      parameters:
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TimesheetWeek"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/timesheet-blocks/{blockId}/resubmit":
+    post:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Resubmit a rejected project block"
+      description: "Roles: Owner of the block. Rules: BRL-037, BRL-040."
+      operationId: "resubmitBlock"
+      x-spec-id: "API-047"
+      x-stories:
+        - "US-019"
+      parameters:
+        - name: "blockId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TimesheetWeek"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/timesheet-blocks":
+    get:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Blocks I approve (approvals queue)"
+      description: "Roles: Project Manager (members of PM-own projects); PMO Manager (PMs' own blocks). Rules: BRL-038, BRL-039."
+      operationId: "listApprovalBlocks"
+      x-spec-id: "API-048"
+      x-stories:
+        - "US-020"
+      parameters:
+        - name: "week"
+          in: "query"
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+          description: "Default: previous week"
+        - name: "projectId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "status"
+          in: "query"
+          schema:
+            "$ref": "#/components/schemas/BlockStatus"
+          description: "Default SUBMITTED"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: person, project, totalHours, submittedAt, status. Default: submittedAt"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApprovalPage"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/timesheet-blocks/{blockId}":
+    get:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Get block detail with entries and history"
+      description: "Roles: Approver of the block; owner. Rules: BRL-038, BRL-041."
+      operationId: "getBlock"
+      x-spec-id: "API-049"
+      x-stories:
+        - "US-020"
+        - "US-019"
+      parameters:
+        - name: "blockId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BlockDetail"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/timesheet-blocks/{blockId}/approve":
+    post:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Approve block"
+      description: "Roles: Approver of the block. Rules: BRL-038, BRL-040, BRL-041, BRL-046; MSG-048."
+      operationId: "approveBlock"
+      x-spec-id: "API-050"
+      x-stories:
+        - "US-020"
+      parameters:
+        - name: "blockId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BlockDetail"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/timesheet-blocks/{blockId}/reject":
+    post:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Reject block with comment"
+      description: "Roles: Approver of the block. Rules: BRL-037, BRL-038, BRL-041, BRL-046; email US-023."
+      operationId: "rejectBlock"
+      x-spec-id: "API-051"
+      x-stories:
+        - "US-020"
+      parameters:
+        - name: "blockId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RejectRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BlockDetail"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/timesheet-blocks/bulk-approve":
+    post:
+      tags:
+        - "EP-05 Timesheets"
+      summary: "Approve selected blocks"
+      description: "Roles: Approver of the blocks. Rules: BRL-038, BRL-041, BRL-046."
+      operationId: "bulkApproveBlocks"
+      x-spec-id: "API-052"
+      x-stories:
+        - "US-020"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/BulkApproveRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/BulkApproveResult"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/portfolio":
+    get:
+      tags:
+        - "EP-06 Portfolio and reporting"
+      summary: "Portfolio overview with tiles (budget % in R2)"
+      description: "Roles: Director, PMO Manager. Rules: BRL-042, BRL-027, BRL-049; MSG-052."
+      operationId: "getPortfolio"
+      x-spec-id: "API-053"
+      x-stories:
+        - "US-021"
+        - "US-027"
+      parameters:
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "status"
+          in: "query"
+          schema:
+            type: "array"
+            items:
+              "$ref": "#/components/schemas/ProjectStatus"
+          description: "Repeatable; default all except CANCELLED"
+        - name: "pmId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: code, name, client, pm, status, startDate, endDate, progress, overdueTasks, costUsed. Default: -code"
+          schema:
+            type: "string"
+            maxLength: 100
+        - name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "pageSize"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Portfolio"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/reports/timesheet-compliance":
+    get:
+      tags:
+        - "EP-06 Portfolio and reporting"
+      summary: "Timesheet compliance for a week"
+      description: "Roles: PMO Manager. Rules: BRL-036, BRL-043."
+      operationId: "getTimesheetCompliance"
+      x-spec-id: "API-054"
+      x-stories:
+        - "US-022"
+      parameters:
+        - name: "week"
+          in: "query"
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+          description: "Default: previous week"
+        - name: "result"
+          in: "query"
+          schema:
+            "$ref": "#/components/schemas/ComplianceResult"
+        - name: "jobRoleId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "sort"
+          in: "query"
+          description: "Comma-separated; prefix - for descending. Allowed: person, jobRole, systemRole, result, submittedAt, hours. Default: person"
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ComplianceReport"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/job-roles/{jobRoleId}":
+    patch:
+      tags:
+        - "EP-09 Budget control"
+      summary: "Change hourly cost rate"
+      description: "Roles: Admin. Rules: BRL-047, BRL-048; MSG-060."
+      operationId: "updateJobRoleRate"
+      x-spec-id: "API-055"
+      x-stories:
+        - "US-026"
+      parameters:
+        - name: "jobRoleId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/JobRoleRateUpdate"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/JobRole"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/projects/{projectId}/budget":
+    get:
+      tags:
+        - "EP-09 Budget control"
+      summary: "Budget versus actual of a project"
+      description: "Roles: Director, PMO Manager. Rules: BRL-048, BRL-049."
+      operationId: "getProjectBudget"
+      x-spec-id: "API-056"
+      x-stories:
+        - "US-027"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Budget"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/allocations":
+    get:
+      tags:
+        - "EP-10 Resource allocation"
+      summary: "Allocation grid for a range of weeks"
+      description: "Roles: PMO Manager. Rules: BRL-051, BRL-052."
+      operationId: "getAllocationGrid"
+      x-spec-id: "API-057"
+      x-stories:
+        - "US-029"
+      parameters:
+        - name: "fromWeek"
+          in: "query"
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+          description: "Default: current week"
+        - name: "weeks"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 12
+            default: 8
+        - name: "jobRoleId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "q"
+          in: "query"
+          description: "Free-text search"
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AllocationGrid"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+    put:
+      tags:
+        - "EP-10 Resource allocation"
+      summary: "Set or clear one allocation cell"
+      description: "Roles: PMO Manager. Rules: BRL-051, BRL-052; MSG-057, MSG-072."
+      operationId: "upsertAllocation"
+      x-spec-id: "API-058"
+      x-stories:
+        - "US-029"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/AllocationUpsert"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AllocationResult"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "422":
+          "$ref": "#/components/responses/UnprocessableEntity"
+  "/projects/{projectId}/allocations":
+    get:
+      tags:
+        - "EP-10 Resource allocation"
+      summary: "Allocations of one project"
+      description: "Roles: PMO Manager; Project Manager (PM-own). Rules: BRL-052."
+      operationId: "getProjectAllocations"
+      x-spec-id: "API-059"
+      x-stories:
+        - "US-030"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "fromWeek"
+          in: "query"
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+        - name: "weeks"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 12
+            default: 8
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AllocationGrid"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+  "/projects/{projectId}/status-reports/{week}":
+    get:
+      tags:
+        - "EP-11 Client status report"
+      summary: "Get status report of a week"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-053, BRL-042, BRL-049."
+      operationId: "getStatusReport"
+      x-spec-id: "API-060"
+      x-stories:
+        - "US-031"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/StatusReport"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+    put:
+      tags:
+        - "EP-11 Client status report"
+      summary: "Save status report texts"
+      description: "Roles: Project Manager (PM-own; Active or On Hold). Rules: BRL-053; MSG-020."
+      operationId: "saveStatusReport"
+      x-spec-id: "API-061"
+      x-stories:
+        - "US-031"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/StatusReportInput"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/StatusReport"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/projects/{projectId}/status-reports/{week}/pdf":
+    get:
+      tags:
+        - "EP-11 Client status report"
+      summary: "Export status report as PDF"
+      description: "Roles: Project Manager (PM-own). Rules: BRL-053; MSG-059."
+      operationId: "exportStatusReportPdf"
+      x-spec-id: "API-062"
+      x-stories:
+        - "US-031"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        - name: "week"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[0-9]{4}-W[0-9]{2}$"
+            example: "2027-W23"
+      responses:
+        "200":
+          description: "PDF file"
+          content:
+            "application/pdf":
+              schema:
+                type: "string"
+                format: "binary"
+        "401":
+          "$ref": "#/components/responses/Unauthenticated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "30-minute sliding inactivity (BRL-006); refreshed token returned in X-Refreshed-Token (ADR-002)"
+  responses:
+    BadRequest:
+      description: "Validation failed (VALIDATION or field BRL)"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Unauthenticated:
+      description: "Missing, invalid or expired token; session timed out (BRL-006)"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Forbidden:
+      description: "Role or data scope does not allow this action"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    NotFound:
+      description: "Not found or outside the user's data scope"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Conflict:
+      description: "State or uniqueness conflict (code = BRL-xxx)"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    UnprocessableEntity:
+      description: "Business rule violated (code = BRL-xxx)"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Locked:
+      description: "Account locked (BRL-005, MSG-002)"
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: "object"
+      required:
+        - "code"
+        - "message"
+      properties:
+        code:
+          type: "string"
+          example: "BRL-013"
+          description: "BRL-xxx of the violated rule, or VALIDATION / UNAUTHENTICATED / FORBIDDEN / NOT_FOUND (ADR-003)"
+        message:
+          type: "string"
+          example: "End date must be on or after the start date."
+        messageId:
+          type: "string"
+          example: "MSG-019"
+        details:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              field:
+                type: "string"
+              code:
+                type: "string"
+              message:
+                type: "string"
+    SystemRole:
+      type: "string"
+      enum:
+        - "ADMIN"
+        - "DIRECTOR"
+        - "PMO_MANAGER"
+        - "PROJECT_MANAGER"
+        - "TEAM_MEMBER"
+    RecordStatus:
+      type: "string"
+      enum:
+        - "ACTIVE"
+        - "INACTIVE"
+    ProjectType:
+      type: "string"
+      enum:
+        - "FIXED_PRICE"
+        - "TIME_AND_MATERIALS"
+    ProjectStatus:
+      type: "string"
+      enum:
+        - "DRAFT"
+        - "PENDING_APPROVAL"
+        - "ACTIVE"
+        - "ON_HOLD"
+        - "COMPLETED"
+        - "CANCELLED"
+    MilestoneStatus:
+      type: "string"
+      enum:
+        - "OPEN"
+        - "ACHIEVED"
+    TaskPriority:
+      type: "string"
+      enum:
+        - "LOW"
+        - "MEDIUM"
+        - "HIGH"
+        - "URGENT"
+    TaskStatus:
+      type: "string"
+      enum:
+        - "TO_DO"
+        - "IN_PROGRESS"
+        - "IN_REVIEW"
+        - "DONE"
+    WeekStatus:
+      type: "string"
+      enum:
+        - "DRAFT"
+        - "SUBMITTED"
+        - "FULLY_APPROVED"
+    BlockStatus:
+      type: "string"
+      enum:
+        - "DRAFT"
+        - "SUBMITTED"
+        - "APPROVED"
+        - "REJECTED"
+    ComplianceResult:
+      type: "string"
+      enum:
+        - "ON_TIME"
+        - "LATE"
+        - "NOT_SUBMITTED"
+    UserRef:
+      type: "object"
+      required:
+        - "id"
+        - "fullName"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        fullName:
+          type: "string"
+          maxLength: 100
+    LoginRequest:
+      type: "object"
+      required:
+        - "email"
+        - "password"
+      properties:
+        email:
+          type: "string"
+          maxLength: 254
+          format: "email"
+        password:
+          type: "string"
+          maxLength: 128
+    LoginResponse:
+      type: "object"
+      required:
+        - "accessToken"
+        - "expiresIn"
+        - "user"
+      properties:
+        accessToken:
+          type: "string"
+        expiresIn:
+          type: "integer"
+          example: 1800
+        user:
+          "$ref": "#/components/schemas/CurrentUser"
+    CurrentUser:
+      type: "object"
+      required:
+        - "id"
+        - "fullName"
+        - "email"
+        - "systemRole"
+        - "mustChangePassword"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        fullName:
+          type: "string"
+          maxLength: 100
+        email:
+          type: "string"
+          maxLength: 254
+        systemRole:
+          "$ref": "#/components/schemas/SystemRole"
+        jobRole:
+          type: "string"
+          maxLength: 50
+        mustChangePassword:
+          type: "boolean"
+    ChangePasswordRequest:
+      type: "object"
+      required:
+        - "currentPassword"
+        - "newPassword"
+      properties:
+        currentPassword:
+          type: "string"
+          maxLength: 128
+        newPassword:
+          type: "string"
+          maxLength: 128
+          minLength: 10
+          pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).{10,}$"
+          description: "BRL-004"
+    User:
+      type: "object"
+      required:
+        - "id"
+        - "fullName"
+        - "email"
+        - "jobRoleId"
+        - "systemRole"
+        - "status"
+        - "locked"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        fullName:
+          type: "string"
+          maxLength: 100
+        email:
+          type: "string"
+          maxLength: 254
+        jobRoleId:
+          type: "string"
+          format: "uuid"
+        jobRole:
+          type: "string"
+          maxLength: 50
+        systemRole:
+          "$ref": "#/components/schemas/SystemRole"
+        status:
+          "$ref": "#/components/schemas/RecordStatus"
+        locked:
+          type: "boolean"
+        mustChangePassword:
+          type: "boolean"
+        createdAt:
+          type: "string"
+          format: "date-time"
+    UserPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/User"
+        page:
+          type: "integer"
+          example: 1
+        pageSize:
+          type: "integer"
+          example: 20
+        total:
+          type: "integer"
+          example: 42
+    UserCreate:
+      type: "object"
+      required:
+        - "fullName"
+        - "email"
+        - "jobRoleId"
+        - "systemRole"
+        - "temporaryPassword"
+      properties:
+        fullName:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        email:
+          type: "string"
+          maxLength: 254
+          format: "email"
+        jobRoleId:
+          type: "string"
+          format: "uuid"
+        systemRole:
+          "$ref": "#/components/schemas/SystemRole"
+        temporaryPassword:
+          type: "string"
+          maxLength: 128
+          minLength: 10
+          pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).{10,}$"
+    UserUpdate:
+      type: "object"
+      properties:
+        fullName:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        email:
+          type: "string"
+          maxLength: 254
+          format: "email"
+        jobRoleId:
+          type: "string"
+          format: "uuid"
+        systemRole:
+          "$ref": "#/components/schemas/SystemRole"
+    ResetPasswordRequest:
+      type: "object"
+      required:
+        - "temporaryPassword"
+      properties:
+        temporaryPassword:
+          type: "string"
+          maxLength: 128
+          minLength: 10
+          pattern: "^(?=.*[A-Za-z])(?=.*[0-9]).{10,}$"
+    JobRole:
+      type: "object"
+      required:
+        - "id"
+        - "name"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          maxLength: 50
+        hourlyCostRate:
+          type: "number"
+          minimum: 0
+          description: "Only returned to the Admin (BRL-047)"
+          nullable: true
+        rateChangedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    JobRoleList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/JobRole"
+    JobRoleRateUpdate:
+      type: "object"
+      required:
+        - "hourlyCostRate"
+      properties:
+        hourlyCostRate:
+          type: "number"
+          minimum: 0
+          multipleOf: 0.01
+    Client:
+      type: "object"
+      required:
+        - "id"
+        - "name"
+        - "contactPerson"
+        - "contactEmail"
+        - "status"
+        - "projectCount"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          maxLength: 100
+        contactPerson:
+          type: "string"
+          maxLength: 100
+        contactEmail:
+          type: "string"
+          maxLength: 254
+        phone:
+          type: "string"
+          maxLength: 30
+          nullable: true
+        status:
+          "$ref": "#/components/schemas/RecordStatus"
+        projectCount:
+          type: "integer"
+    ClientPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Client"
+        page:
+          type: "integer"
+          example: 1
+        pageSize:
+          type: "integer"
+          example: 20
+        total:
+          type: "integer"
+          example: 42
+    ClientInput:
+      type: "object"
+      required:
+        - "name"
+        - "contactPerson"
+        - "contactEmail"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        contactPerson:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        contactEmail:
+          type: "string"
+          maxLength: 254
+          format: "email"
+        phone:
+          type: "string"
+          maxLength: 30
+          pattern: "^[0-9 +()\\-]*$"
+          nullable: true
+        status:
+          "$ref": "#/components/schemas/RecordStatus"
+    ProjectSummary:
+      type: "object"
+      required:
+        - "id"
+        - "code"
+        - "name"
+        - "client"
+        - "pm"
+        - "status"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        code:
+          type: "string"
+          maxLength: 11
+          example: "NW-2027-001"
+        name:
+          type: "string"
+          maxLength: 100
+        client:
+          type: "object"
+          properties:
+            id:
+              type: "string"
+              format: "uuid"
+            name:
+              type: "string"
+              maxLength: 100
+        pm:
+          "$ref": "#/components/schemas/UserRef"
+        status:
+          "$ref": "#/components/schemas/ProjectStatus"
+        startDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        endDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        progressPercent:
+          type: "integer"
+          minimum: 0
+          maximum: 100
+          description: "BRL-042; null when the project has no tasks"
+          nullable: true
+        overdueTaskCount:
+          type: "integer"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        budgetAmount:
+          type: "number"
+    ProjectPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ProjectSummary"
+        page:
+          type: "integer"
+          example: 1
+        pageSize:
+          type: "integer"
+          example: 20
+        total:
+          type: "integer"
+          example: 42
+    Project:
+      allOf:
+        - "$ref": "#/components/schemas/ProjectSummary"
+        - type: "object"
+          properties:
+            projectType:
+              "$ref": "#/components/schemas/ProjectType"
+            budgetHours:
+              type: "number"
+            budgetAmount:
+              type: "number"
+            allowedActions:
+              type: "array"
+              items:
+                type: "string"
+                enum:
+                  - "EDIT"
+                  - "SUBMIT"
+                  - "APPROVE"
+                  - "REJECT"
+                  - "HOLD"
+                  - "RESUME"
+                  - "COMPLETE"
+                  - "CANCEL"
+                  - "MANAGE_MEMBERS"
+                  - "MANAGE_TASKS"
+    ProjectInput:
+      type: "object"
+      required:
+        - "name"
+        - "clientId"
+        - "projectType"
+        - "startDate"
+        - "endDate"
+        - "budgetHours"
+        - "budgetAmount"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        clientId:
+          type: "string"
+          format: "uuid"
+        projectType:
+          "$ref": "#/components/schemas/ProjectType"
+        startDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        endDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        budgetHours:
+          type: "number"
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.01
+        budgetAmount:
+          type: "number"
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.01
+    ProjectTransition:
+      type: "object"
+      required:
+        - "action"
+      properties:
+        action:
+          type: "string"
+          enum:
+            - "SUBMIT"
+            - "APPROVE"
+            - "REJECT"
+            - "HOLD"
+            - "RESUME"
+            - "COMPLETE"
+            - "CANCEL"
+        reason:
+          type: "string"
+          maxLength: 500
+          description: "Required for REJECT and CANCEL (BRL-016); optional for HOLD (ASM-29)"
+          nullable: true
+    StatusChange:
+      type: "object"
+      required:
+        - "id"
+        - "toStatus"
+        - "changedBy"
+        - "changedAt"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        fromStatus:
+          "$ref": "#/components/schemas/ProjectStatus"
+          nullable: true
+        toStatus:
+          "$ref": "#/components/schemas/ProjectStatus"
+        changedBy:
+          "$ref": "#/components/schemas/UserRef"
+        changedAt:
+          type: "string"
+          format: "date-time"
+        reason:
+          type: "string"
+          maxLength: 500
+          nullable: true
+    StatusChangeList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/StatusChange"
+    Member:
+      type: "object"
+      required:
+        - "userId"
+        - "fullName"
+        - "addedAt"
+        - "isPm"
+      properties:
+        userId:
+          type: "string"
+          format: "uuid"
+        fullName:
+          type: "string"
+          maxLength: 100
+        jobRole:
+          type: "string"
+          maxLength: 50
+        systemRole:
+          "$ref": "#/components/schemas/SystemRole"
+        addedAt:
+          type: "string"
+          format: "date-time"
+        isPm:
+          type: "boolean"
+    MemberList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Member"
+    MemberAdd:
+      type: "object"
+      required:
+        - "userIds"
+      properties:
+        userIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+    Milestone:
+      type: "object"
+      required:
+        - "id"
+        - "projectId"
+        - "name"
+        - "dueDate"
+        - "status"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        projectId:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          maxLength: 100
+        dueDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        status:
+          "$ref": "#/components/schemas/MilestoneStatus"
+        achievedAt:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+          nullable: true
+        taskCount:
+          type: "integer"
+        doneTaskCount:
+          type: "integer"
+    MilestoneList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Milestone"
+    MilestoneInput:
+      type: "object"
+      required:
+        - "name"
+        - "dueDate"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        dueDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+    MilestoneUpdate:
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          maxLength: 100
+          minLength: 1
+        dueDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        status:
+          "$ref": "#/components/schemas/MilestoneStatus"
+    Task:
+      type: "object"
+      required:
+        - "id"
+        - "projectId"
+        - "title"
+        - "priority"
+        - "status"
+        - "overdue"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        projectId:
+          type: "string"
+          format: "uuid"
+        projectCode:
+          type: "string"
+          maxLength: 11
+        projectName:
+          type: "string"
+          maxLength: 100
+        title:
+          type: "string"
+          maxLength: 150
+        description:
+          type: "string"
+          maxLength: 4000
+          nullable: true
+        assignee:
+          "$ref": "#/components/schemas/UserRef"
+          nullable: true
+        milestone:
+          type: "object"
+          properties:
+            id:
+              type: "string"
+              format: "uuid"
+            name:
+              type: "string"
+              maxLength: 100
+          nullable: true
+        priority:
+          "$ref": "#/components/schemas/TaskPriority"
+        status:
+          "$ref": "#/components/schemas/TaskStatus"
+        estimateHours:
+          type: "number"
+          nullable: true
+        dueDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+          nullable: true
+        overdue:
+          type: "boolean"
+          description: "BRL-027"
+        hasLoggedHours:
+          type: "boolean"
+        loggedHours:
+          type: "number"
+          description: "Total hours logged on the task by all members (SCR-12 detail panel, US-014)"
+        commentCount:
+          type: "integer"
+          description: "Number of comments on the task (SCR-11 card footer, US-016)"
+        allowedStatuses:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/TaskStatus"
+    TaskPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Task"
+        page:
+          type: "integer"
+          example: 1
+        pageSize:
+          type: "integer"
+          example: 20
+        total:
+          type: "integer"
+          example: 42
+    TaskInput:
+      type: "object"
+      required:
+        - "title"
+      properties:
+        title:
+          type: "string"
+          maxLength: 150
+          minLength: 1
+        description:
+          type: "string"
+          maxLength: 4000
+          nullable: true
+        assigneeId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        milestoneId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        priority:
+          "$ref": "#/components/schemas/TaskPriority"
+        estimateHours:
+          type: "number"
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.25
+          example: 7.5
+          nullable: true
+        dueDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+          nullable: true
+    TaskStatusChange:
+      type: "object"
+      required:
+        - "status"
+      properties:
+        status:
+          "$ref": "#/components/schemas/TaskStatus"
+    Comment:
+      type: "object"
+      required:
+        - "id"
+        - "taskId"
+        - "author"
+        - "body"
+        - "createdAt"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        taskId:
+          type: "string"
+          format: "uuid"
+        author:
+          "$ref": "#/components/schemas/UserRef"
+        body:
+          type: "string"
+          maxLength: 2000
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        canEdit:
+          type: "boolean"
+    CommentList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Comment"
+    CommentInput:
+      type: "object"
+      required:
+        - "body"
+      properties:
+        body:
+          type: "string"
+          maxLength: 2000
+          minLength: 1
+    TimeEntry:
+      type: "object"
+      required:
+        - "taskId"
+        - "workDate"
+        - "hours"
+      properties:
+        taskId:
+          type: "string"
+          format: "uuid"
+        workDate:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        hours:
+          type: "number"
+          exclusiveMinimum: true
+          minimum: 0
+          multipleOf: 0.25
+          example: 7.5
+    TimesheetBlock:
+      type: "object"
+      required:
+        - "id"
+        - "projectId"
+        - "status"
+        - "totalHours"
+        - "editable"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        projectId:
+          type: "string"
+          format: "uuid"
+        projectCode:
+          type: "string"
+          maxLength: 11
+        projectName:
+          type: "string"
+          maxLength: 100
+        status:
+          "$ref": "#/components/schemas/BlockStatus"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        decidedBy:
+          "$ref": "#/components/schemas/UserRef"
+          nullable: true
+        decidedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        decisionComment:
+          type: "string"
+          maxLength: 500
+          nullable: true
+        totalHours:
+          type: "number"
+        editable:
+          type: "boolean"
+    TimesheetWeek:
+      type: "object"
+      required:
+        - "week"
+        - "weekStart"
+        - "status"
+        - "blocks"
+        - "rows"
+        - "weekTotal"
+      properties:
+        week:
+          type: "string"
+          pattern: "^[0-9]{4}-W[0-9]{2}$"
+          example: "2027-W23"
+        weekStart:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        status:
+          "$ref": "#/components/schemas/WeekStatus"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        late:
+          type: "boolean"
+          nullable: true
+        deadline:
+          type: "string"
+          format: "date-time"
+        blocks:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/TimesheetBlock"
+        rows:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              taskId:
+                type: "string"
+                format: "uuid"
+              taskTitle:
+                type: "string"
+                maxLength: 150
+              projectId:
+                type: "string"
+                format: "uuid"
+              projectCode:
+                type: "string"
+                maxLength: 11
+              blockId:
+                type: "string"
+                format: "uuid"
+                nullable: true
+              editable:
+                type: "boolean"
+              entries:
+                type: "array"
+                items:
+                  type: "object"
+                  properties:
+                    workDate:
+                      type: "string"
+                      format: "date"
+                      example: "2027-06-07"
+                    hours:
+                      type: "number"
+                      exclusiveMinimum: true
+                      minimum: 0
+                      multipleOf: 0.25
+                      example: 7.5
+        dayTotals:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              workDate:
+                type: "string"
+                format: "date"
+                example: "2027-06-07"
+              hours:
+                type: "number"
+        weekTotal:
+          type: "number"
+    TimesheetSave:
+      type: "object"
+      required:
+        - "entries"
+      properties:
+        entries:
+          type: "array"
+          items:
+            type: "object"
+            required:
+              - "taskId"
+              - "workDate"
+            properties:
+              taskId:
+                type: "string"
+                format: "uuid"
+              workDate:
+                type: "string"
+                format: "date"
+                example: "2027-06-07"
+              hours:
+                type: "number"
+                exclusiveMinimum: true
+                minimum: 0
+                multipleOf: 0.25
+                example: 7.5
+                description: "null or 0 removes the entry"
+                nullable: true
+    LoggableTask:
+      type: "object"
+      required:
+        - "taskId"
+        - "title"
+        - "projectId"
+        - "projectCode"
+      properties:
+        taskId:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+          maxLength: 150
+        projectId:
+          type: "string"
+          format: "uuid"
+        projectCode:
+          type: "string"
+          maxLength: 11
+        projectName:
+          type: "string"
+          maxLength: 100
+    LoggableTaskList:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/LoggableTask"
+    ApprovalItem:
+      type: "object"
+      required:
+        - "blockId"
+        - "person"
+        - "project"
+        - "week"
+        - "totalHours"
+        - "status"
+      properties:
+        blockId:
+          type: "string"
+          format: "uuid"
+        person:
+          "$ref": "#/components/schemas/UserRef"
+        project:
+          type: "object"
+          properties:
+            id:
+              type: "string"
+              format: "uuid"
+            code:
+              type: "string"
+              maxLength: 11
+            name:
+              type: "string"
+              maxLength: 100
+        week:
+          type: "string"
+          pattern: "^[0-9]{4}-W[0-9]{2}$"
+          example: "2027-W23"
+        totalHours:
+          type: "number"
+        submittedAt:
+          type: "string"
+          format: "date-time"
+        late:
+          type: "boolean"
+        status:
+          "$ref": "#/components/schemas/BlockStatus"
+        overdue:
+          type: "boolean"
+          description: "Still Submitted after Wednesday 18:00 (BRL-039)"
+    ApprovalPage:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ApprovalItem"
+        page:
+          type: "integer"
+          example: 1
+        pageSize:
+          type: "integer"
+          example: 20
+        total:
+          type: "integer"
+          example: 42
+    BlockDetail:
+      allOf:
+        - "$ref": "#/components/schemas/ApprovalItem"
+        - type: "object"
+          properties:
+            entries:
+              type: "array"
+              items:
+                type: "object"
+                properties:
+                  taskId:
+                    type: "string"
+                    format: "uuid"
+                  taskTitle:
+                    type: "string"
+                    maxLength: 150
+                  workDate:
+                    type: "string"
+                    format: "date"
+                    example: "2027-06-07"
+                  hours:
+                    type: "number"
+                    exclusiveMinimum: true
+                    minimum: 0
+                    multipleOf: 0.25
+                    example: 7.5
+            history:
+              type: "array"
+              items:
+                type: "object"
+                properties:
+                  decision:
+                    type: "string"
+                    enum:
+                      - "APPROVED"
+                      - "REJECTED"
+                  decidedBy:
+                    "$ref": "#/components/schemas/UserRef"
+                  decidedAt:
+                    type: "string"
+                    format: "date-time"
+                  comment:
+                    type: "string"
+                    maxLength: 500
+                    nullable: true
+    RejectRequest:
+      type: "object"
+      required:
+        - "comment"
+      properties:
+        comment:
+          type: "string"
+          maxLength: 500
+          minLength: 1
+    BulkApproveRequest:
+      type: "object"
+      required:
+        - "blockIds"
+      properties:
+        blockIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+    BulkApproveResult:
+      type: "object"
+      required:
+        - "approved"
+        - "failed"
+      properties:
+        approved:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+        failed:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              blockId:
+                type: "string"
+                format: "uuid"
+              code:
+                type: "string"
+              message:
+                type: "string"
+    Portfolio:
+      type: "object"
+      required:
+        - "tiles"
+        - "items"
+        - "page"
+        - "pageSize"
+        - "total"
+      properties:
+        tiles:
+          type: "object"
+          properties:
+            active:
+              type: "integer"
+            onHold:
+              type: "integer"
+            pendingApproval:
+              type: "integer"
+            overdueTasks:
+              type: "integer"
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/PortfolioItem"
+        page:
+          type: "integer"
+        pageSize:
+          type: "integer"
+        total:
+          type: "integer"
+    PortfolioItem:
+      allOf:
+        - "$ref": "#/components/schemas/ProjectSummary"
+        - type: "object"
+          properties:
+            hoursUsedPercent:
+              type: "integer"
+              description: "R2, BRL-049"
+              nullable: true
+            costUsedPercent:
+              type: "integer"
+              description: "R2, BRL-049"
+              nullable: true
+    ComplianceReport:
+      type: "object"
+      required:
+        - "week"
+        - "onTimePercent"
+        - "counts"
+        - "items"
+      properties:
+        week:
+          type: "string"
+          pattern: "^[0-9]{4}-W[0-9]{2}$"
+          example: "2027-W23"
+        onTimePercent:
+          type: "integer"
+        counts:
+          type: "object"
+          properties:
+            onTime:
+              type: "integer"
+            late:
+              type: "integer"
+            notSubmitted:
+              type: "integer"
+        items:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              user:
+                "$ref": "#/components/schemas/UserRef"
+              jobRole:
+                type: "string"
+                maxLength: 50
+              systemRole:
+                "$ref": "#/components/schemas/SystemRole"
+              result:
+                "$ref": "#/components/schemas/ComplianceResult"
+              submittedAt:
+                type: "string"
+                format: "date-time"
+                nullable: true
+              hours:
+                type: "number"
+    Budget:
+      type: "object"
+      required:
+        - "projectId"
+        - "budgetHours"
+        - "approvedHours"
+        - "hoursUsedPercent"
+        - "budgetAmount"
+        - "actualCost"
+        - "costUsedPercent"
+      properties:
+        projectId:
+          type: "string"
+          format: "uuid"
+        budgetHours:
+          type: "number"
+        approvedHours:
+          type: "number"
+        hoursUsedPercent:
+          type: "integer"
+        budgetAmount:
+          type: "number"
+        actualCost:
+          type: "number"
+        costUsedPercent:
+          type: "integer"
+        warningSentAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    AllocationGrid:
+      type: "object"
+      required:
+        - "weeks"
+        - "people"
+      properties:
+        weeks:
+          type: "array"
+          items:
+            type: "string"
+            format: "date"
+            example: "2027-06-07"
+        people:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              user:
+                "$ref": "#/components/schemas/UserRef"
+              jobRole:
+                type: "string"
+                maxLength: 50
+              rows:
+                type: "array"
+                items:
+                  type: "object"
+                  properties:
+                    project:
+                      type: "object"
+                      properties:
+                        id:
+                          type: "string"
+                          format: "uuid"
+                        code:
+                          type: "string"
+                          maxLength: 11
+                        name:
+                          type: "string"
+                          maxLength: 100
+                    cells:
+                      type: "array"
+                      items:
+                        type: "object"
+                        properties:
+                          weekStart:
+                            type: "string"
+                            format: "date"
+                            example: "2027-06-07"
+                          percent:
+                            type: "integer"
+                            nullable: true
+              weekTotals:
+                type: "array"
+                items:
+                  type: "object"
+                  properties:
+                    weekStart:
+                      type: "string"
+                      format: "date"
+                      example: "2027-06-07"
+                    percent:
+                      type: "integer"
+                    overAllocated:
+                      type: "boolean"
+    AllocationUpsert:
+      type: "object"
+      required:
+        - "userId"
+        - "projectId"
+        - "weekStart"
+      properties:
+        userId:
+          type: "string"
+          format: "uuid"
+        projectId:
+          type: "string"
+          format: "uuid"
+        weekStart:
+          type: "string"
+          format: "date"
+          example: "2027-06-07"
+        percent:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+          description: "null clears the cell (deletes the allocation, BRL-052)"
+          nullable: true
+    AllocationResult:
+      type: "object"
+      required:
+        - "weekTotalPercent"
+      properties:
+        weekTotalPercent:
+          type: "integer"
+        warning:
+          "$ref": "#/components/schemas/Error"
+          nullable: true
+    StatusReport:
+      type: "object"
+      required:
+        - "projectId"
+        - "week"
+        - "project"
+      properties:
+        projectId:
+          type: "string"
+          format: "uuid"
+        week:
+          type: "string"
+          pattern: "^[0-9]{4}-W[0-9]{2}$"
+          example: "2027-W23"
+        project:
+          "$ref": "#/components/schemas/ProjectSummary"
+        milestones:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Milestone"
+        hoursUsedPercent:
+          type: "integer"
+          nullable: true
+        costUsedPercent:
+          type: "integer"
+          nullable: true
+        risksIssues:
+          type: "string"
+          maxLength: 2000
+          nullable: true
+        nextWeekPlan:
+          type: "string"
+          maxLength: 2000
+          nullable: true
+        updatedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    StatusReportInput:
+      type: "object"
+      properties:
+        risksIssues:
+          type: "string"
+          maxLength: 2000
+          nullable: true
+        nextWeekPlan:
+          type: "string"
+          maxLength: 2000
+          nullable: true
