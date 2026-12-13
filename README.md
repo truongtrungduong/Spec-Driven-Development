@@ -1,4 +1,4 @@
-# Lab 12 – Spec-Driven Development (SDD) with Claude Code
+Spec-Driven Development (SDD) with Claude Code
 
 A step-by-step teaching project. Students build a **Project Management System (PMS)** for a fictional
 company, starting from raw requirement-elicitation results and ending with running software. Every step
